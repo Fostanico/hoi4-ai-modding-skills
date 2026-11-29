@@ -32,7 +32,7 @@ Load only the references for the matching lane. Lead with concrete findings orde
 - **Map/history or version migration:** use `review-workflows.md` or [version-migration.md](workflows/version-migration.md).
 - **Template verification:** follow [verify-template.md](../hoi4-content-builder/workflows/verify-template.md).
 - **Media size or format conversion:** follow [optimize-media.md](workflows/optimize-media.md).
-- **Native crash:** ask for the exact pre-crash steps and governing jurisdiction, then follow [native-crash-reverse-engineering.md](references/native-crash-reverse-engineering.md) (do not import native-crash steps into ordinary script/log triage).
+- **Native crash:** start with logs, source, and the pre-crash steps, then follow [native-crash-reverse-engineering.md](references/native-crash-reverse-engineering.md) for dump/code analysis. Ordinary logs and basic dump checks do not need a jurisdiction questionnaire—apply its operation-based legal check only when deeper native analysis triggers it, and reuse existing authorization.
 - **In-game runtime test:** follow [test-mod.md](../hoi4-content-builder/workflows/test-mod.md) and [console-commands.md](../hoi4-pdx-modding/references/console-commands.md).
 
 Place any helper script per [tool placement by audience](../hoi4-pdx-modding/SKILL.md#place-generated-tools-by-audience).

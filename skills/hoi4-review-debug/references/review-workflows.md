@@ -33,8 +33,9 @@ explicit, and even then it refuses replacement without `-Force`.
 
 ## Windows crash dumps
 
-Before native analysis, ask the user to reconstruct the shortest exact action
-timeline leading to the crash. Record the game build, playset, DLCs, save or
+Reconstruct the shortest exact action timeline from available evidence and
+the user's account; ask only for missing details relevant to the crash.
+Record the game build, playset, DLCs, save or
 new-game state, the last windows/tabs/buttons used, pause and speed state, date
 advance, save/load, console or debug commands, GUI debug and hot refresh,
 whether files were edited while the game was running, overlays/injectors, and
@@ -44,11 +45,11 @@ failure.
 
 Read
 [native-crash-reverse-engineering.md](native-crash-reverse-engineering.md)
-before analyzing native code. Confirm the country or territory whose law
-applies; language is only a prompt-language hint, never a jurisdiction signal.
-Use separate consent gates for minimum WinDbg analysis, verified tool
-acquisition plus deeper static analysis, and live-process/full-dump or hardware
-breakpoint work.
+for dump/code analysis. Ordinary logs and basic dump inspection do not require
+a jurisdiction questionnaire. Follow that reference's operation-based legal
+check and authorization rules; reuse facts and permission already established
+for the intended action. Ask only about material missing facts or scope not
+yet authorized, including an uncovered tool installation or live-process action.
 
 When a crash package contains `minidump.dmp` or another `.dmp`, detect
 `cdb.exe`, `WinDbgX.exe`, or the `Microsoft.WinDbg` AppX package. If WinDbg is
@@ -70,28 +71,28 @@ indirect null call, disassemble the caller and inspect the target slot. RTTI,
 nearby source-path strings, and object memory may identify the affected engine
 class even when function symbols are absent.
 
-Before disassembling native callers, inspecting vtables/RTTI, or otherwise
-reverse-engineering a program, obtain the user's explicit consent. Proceed only
-when the user lawfully controls the supplied dump and installed binary and the
-work is permitted by applicable law. Keep it to the minimum needed for crash
-and compatibility diagnosis. Follow the native-analysis reference's live
-legal/terms lookup for this jurisdiction and operation; do not rely on stored
-legal links or an earlier country's conclusion. Preserve original evidence and
-its build/path metadata, work read-only, and stop once the affected class, call path, or mod-facing contract
-is identified. Do not bypass DRM or access controls, seek unrelated proprietary
-logic or secrets, patch or redistribute the executable, claim access to private
-symbols, or reproduce substantial decompiled code. If authority or legality is
-unclear, stop and state the limitation; this workflow is not legal advice.
+Before necessary native disassembly or RTTI/vtable inspection, ensure the
+user's authorization covers it and reuse established lawful-access facts.
+Keep the work to the minimum needed for crash and compatibility diagnosis.
+Apply the native-analysis reference's conditional legal check; an applicable
+assessment of the same operation need not be repeated. A material change of
+location or scope may require a new assessment; language or nationality alone
+does not determine the law. Preserve original evidence and build/path metadata,
+work read-only, and stop when the diagnostic question is answered. Do not
+bypass DRM or access controls, seek unrelated proprietary logic or secrets,
+patch or redistribute the executable, claim access to private symbols, or
+reproduce substantial decompiled code. If a concrete authority or legal issue
+remains unresolved, pause only the dependent operation and state the limitation.
 
 After the minimum WinDbg pass, label the result high, medium, or low confidence
 using the native-analysis reference. If it is not high-confidence, do not
-guess. Explain the exact missing evidence and ask whether to proceed to maximum
-lawful static diagnosis. When approved, detect existing tools first; otherwise
-download the current official stable Ghidra release and its currently required
-Eclipse Temurin LTS JDK only after official-source and published checksum/signature checks where available,
-archive-path, and antivirus checks. Ask again before running the game,
-attaching a debugger, taking a full user-mode dump, or setting a hardware data
-breakpoint on a suspicious field.
+guess. Explain the exact missing evidence and whether deeper static diagnosis
+can resolve it. Proceed within existing authorization or ask for the uncovered
+expansion. Detect existing tools first; acquire a missing official stable Ghidra
+release and its currently required Eclipse Temurin LTS JDK only when installation
+is authorized, following the reference's acquisition checks. Ensure authorization
+covers any proposed game launch, debugger attachment, full user-mode dump, or
+hardware breakpoint; do not repeat a request that already covers those actions.
 
 Separate the report into confirmed dump facts, behavior-correlated inference,
 legal or technical limitations, and the clean runtime test still needed. If GUI

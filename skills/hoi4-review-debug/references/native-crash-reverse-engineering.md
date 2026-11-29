@@ -7,9 +7,14 @@ and the facts of the requested act can change the result.
 
 ## Evidence and consent ladder
 
-Do not treat one broad permission as approval for every later stage. Explain
-what the next stage will access, change, or disclose, then obtain explicit
-consent at each gate.
+Match each action to the user's request and existing authorization. A request
+to diagnose supplied crash evidence covers ordinary read-only inspection of
+that evidence. Reuse authorization that already covers the intended stage;
+do not ask again merely because a tool, function, or stage label changes.
+When an action exceeds that scope, explain what it will access, change, or
+disclose and obtain authorization for that action. Read-only diagnosis alone
+does not authorize installing tools, launching or attaching to a live process,
+or uploading evidence.
 
 ### Stage 0: logs and supplied evidence
 
@@ -17,15 +22,26 @@ Read the crash package, fresh logs, metadata, mod source, enabled dependency
 source, and the user's exact pre-crash actions. Preserve original dumps and
 record build, module, path, size, and timestamp metadata. Hash only the specific
 artifact when exact identity or suspected corruption is an open question;
-routine local analysis does not require a digest. This stage does not authorize launching the game, installing
-tools, attaching a debugger, or reverse engineering native code.
+routine local analysis does not require a digest. This stage alone does not
+authorize launching the game, installing tools, attaching a debugger, or
+reverse engineering native code.
+
+Do not make ordinary log/source inspection conditional on a jurisdiction
+questionnaire or legal web research. Address a concrete authority or access
+issue if one arises, without blocking independent authorized inspection.
 
 ### Stage 1: minimum necessary WinDbg analysis
 
-After consent, inspect the supplied dump read-only with the existing WinDbg or
-CDB installation. Record the exception context, stack, modules, relevant
-registers, nearby memory, RTTI/vtables, and only enough disassembly to identify
-the affected engine class or mod-facing contract.
+Inspect the supplied dump read-only with the existing WinDbg or CDB
+installation within the requested diagnosis. Record the exception context,
+stack, modules, relevant registers, and nearby memory. These basic observations
+do not by themselves trigger a jurisdiction questionnaire or legal lookup.
+
+For native-code inspection, ensure the authorization covers necessary narrow
+disassembly and RTTI/vtable inspection. Reuse established lawful-access and
+location facts, and apply the conditional legal check below. Inspect only
+enough code to identify the affected engine class or mod-facing contract;
+ask only for missing facts that could change that decision.
 
 Classify confidence:
 
@@ -38,15 +54,18 @@ Classify confidence:
   offset, or a generic access violation.
 
 Stop at high confidence unless another narrowly stated question remains. At
-medium or low confidence, report what is missing and ask whether the user
-authorizes Stage 2. Do not silently broaden the analysis.
+medium or low confidence, report what is missing. Proceed to Stage 2 only if
+it can resolve that gap and is already authorized; otherwise ask about that
+specific expansion. Do not silently broaden the analysis.
 
 ### Stage 2: maximum lawful static diagnosis
 
-After separate consent and the legal/terms check below:
+When this scope is authorized and the conditional legal/terms check below is
+satisfied, reusing a still-applicable check from this task:
 
 1. Detect an existing compatible Ghidra and JDK before downloading anything.
-2. Acquire verified tools only if needed and separately authorized.
+2. Acquire verified tools only if needed and authorized, reusing existing
+   permission that covers their installation.
 3. Analyze only the executable and modules needed for the crash question.
 4. Map dump module base plus RVA into the matching binary.
 5. Use strings, xrefs, RTTI, vtables, call graphs, decompiler output, structure
@@ -67,15 +86,19 @@ secrets; patch the executable; redistribute binaries; or investigate unrelated
 features.
 
 If confidence remains below high, state the unresolved writer, lifetime, or
-reproduction question and ask for separate Stage 3 authorization.
+reproduction question. Enter Stage 3 only when it can answer that question and
+the user's authorization covers the proposed live actions; ask only if it does
+not.
 
 ### Stage 3: authorized dynamic diagnosis
 
 This stage launches or attaches to a live process and can expose more user data.
 Before it begins:
 
-- reconfirm the governing jurisdiction and current platform/EULA terms;
-- obtain explicit authorization to launch the game and attach a debugger;
+- check whether location, execution environment, scope, or relevant legal/terms
+  facts have materially changed; reuse the existing assessment when they have not;
+- ensure explicit authorization covers launching the game and attaching a
+  debugger; do not repeat an already answered permission request;
 - use offline single-player, the target mod, and only exact dependencies;
 - back up saves, profiles, playsets, and launch options;
 - exclude multiplayer, anti-cheat, DRM bypass, and third-party confidential
@@ -84,9 +107,11 @@ Before it begins:
   document fragments, and other process memory; keep them local unless the user
   separately approves transfer.
 
-Check current Steam and game terms before automating a launch. If automated
-interaction is prohibited or unclear, have the user launch the lawful copy
-manually and attach the debugger only after the process is running.
+Ensure the terms assessment covers any proposed automated launch or interaction;
+reuse a current assessment of the same operation. If automation is prohibited
+or a material restriction remains unresolved, a manual launch may address that
+automation issue. It does not settle whether debugger attachment itself is
+permitted; resolve that question separately before attaching.
 
 Choose the least invasive probe that can answer the open question:
 
@@ -153,37 +178,52 @@ without separate permission and a rights/privacy review.
 
 ## Jurisdiction routing
 
-Language chooses the language of the question; it does not establish the
-governing law. Ask every user where the analysis will occur and which country's
-or territory's law applies. For English, explicitly ask which English-speaking
-country and, for the United States, which state. For Chinese, offer Mainland
-China, Taiwan, Hong Kong, Macau, or another jurisdiction. Ask equivalent
-country/territory questions in Japanese and Russian.
+Do not ask every user for a jurisdiction. Logs, mod source, and basic dump
+facts are not a reason to start a legal questionnaire. For necessary narrow
+native inspection, reuse established authorization, lawful access, and location
+facts unless a concrete restriction or material uncertainty calls them into
+question. Deeper analysis follows the triggers in the next section.
 
-Reusable questions:
+When a legal check needs location facts, ask where the user is physically
+performing the analysis and where the computer/process and analysis tools
+actually run. Account for a remote host only when one is involved. Identify
+the relevant country or territory, and a member state or subdivision when
+needed; "the EU" alone does not identify a member state's implementing law.
+Language and nationality do not establish the applicable law.
 
-- English: "Which country or territory's law applies where this analysis will
-  be performed? If it is the United States, which state?"
-- Simplified Chinese: "请确认本次分析实际进行地及适用法域：中国大陆、台湾、香港、
-  澳门或其他国家/地区？若为其他地区，请说明国家及州/省。"
-- Traditional Chinese: "請確認本次分析實際進行地及適用法域：中國大陸、臺灣、
-  香港、澳門或其他國家／地區？若為其他地區，請說明國家及州／省。"
-- Japanese: "この解析を実際に行う国・地域と、適用される法域を教えて
-  ください。米国の場合は州も指定してください。"
-- Russian: "Укажите страну или территорию, где будет выполняться анализ,
-  и применимую юрисдикцию. Для США также укажите штат."
+Physical location is a starting fact, not a complete choice-of-law conclusion.
+Copyright protection, contractual obligations, and access restrictions can
+involve different laws; a court's conflict-of-laws rules may matter. A licence
+may select contract law, and habitual residence may matter for consumer rules.
+A holiday does not by itself establish a new habitual residence. Do not ask the
+user to select a preferred law or treat that selection as legally conclusive.
+Travel or a changed remote execution location can require revisiting the
+dependent advanced operation, but does not block ordinary log inspection.
 
-Also confirm lawful possession or licence, private/noncommercial crash or
-interoperability purpose, applicable workplace/school policy, current platform
-and game terms, and whether technical protection measures are involved. Use
-facts already established in the session; ask only for missing or changed facts.
+Ask only for facts missing from the task that could change the proposed action:
+lawful access/licence, actual locations, purpose, a relevant contract or
+workplace restriction, or an access-control issue. Do not collect a standard
+checklist from every user. If location is the missing fact, use one factual
+question in the user's language, for example:
+
+- English: "Where will you perform this analysis, and where will the computer
+  and analysis tools run? Please identify any remote host and its location."
+- Simplified Chinese: "本次分析时你实际在哪个国家或地区，电脑及分析工具在哪里
+  运行？如果使用远程主机，请说明它的所在地。"
 
 ### Live legal and terms check
 
-Before native disassembly, decompilation, or live debugging, perform a fresh
-web search for the actual jurisdiction and intended operation. This reference
-does not maintain legal URLs, domain allowlists, country-by-country legal
-conclusions, or a period during which an old check is presumed current.
+Perform a targeted current-law/terms lookup when moving into deeper
+decompilation, structure recovery, or live debugger work without an applicable
+assessment, when a concrete licence/access/authority issue arises, or when
+material location, execution, scope, law, terms, or rights facts change.
+Necessary narrow fault-site inspection is not by itself a demand for a new
+lookup. Reuse an assessment that covers the same operation and unchanged facts
+within the task; do not restart it for each caller, tool invocation, or stage.
+
+This is a proportional workflow rule, not a claim that private diagnosis is
+legal everywhere. The skill does not maintain a worldwide legal clearance,
+fixed legal URLs, domain allowlists, or an arbitrary expiry period for checks.
 
 1. Search in the relevant jurisdiction's language for current primary law and
    official guidance on the particular act: program observation/testing,
@@ -201,20 +241,23 @@ conclusions, or a period during which an old check is presumed current.
    the requested diagnosis and any proposed automated interaction separately.
    A statutory exception, contract term, platform rule, and user authorization
    are separate considerations; one does not automatically settle the others.
-4. In the task's report, record jurisdiction, intended act, sources actually
-   consulted, source revision/effective date when available, access date, and
+4. In the existing task notes or response, record relevant location and rights
+   facts, the intended act, sources actually consulted, source revision/effective
+   date when available, access date, and
    the narrow conclusion or unresolved issue. Cite the URLs found in this
    lookup there; do not copy them into the skill, plugin manifest, or a fixed
    list of required websites. A research citation is not a standing network
    dependency or an endorsement of this community-maintained skill.
-5. If browsing is unavailable or current applicability cannot be established,
-   state the missing evidence and pause the dependent native analysis. Continue
-   authorized Stage 0 log/source inspection where it does not depend on that
-   conclusion; do not invent permission or substitute model memory for a check.
+5. If a triggered check cannot resolve a material legal question, including
+   because browsing is unavailable, state that specific gap and pause only the
+   operation that depends on it. Continue authorized log/source/basic dump
+   inspection that does not depend on the unresolved issue. Absence of a
+   worldwide legal survey is not a blocker; do not invent a legal clearance or
+   substitute model memory for a needed current check.
 
-Recheck when the jurisdiction, scope, relevant law/terms, or facts change during
-the task. Keep all findings specific to the proposed operation; this workflow
-does not provide a blanket legal clearance for reverse engineering.
+Recheck only the affected conclusion when material facts or relevant law/terms
+change during the task. Keep findings specific to the proposed operation; this
+workflow does not provide a blanket legal clearance for reverse engineering.
 
 ## Field-tested native-analysis lesson
 
