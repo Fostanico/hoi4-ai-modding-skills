@@ -1,29 +1,9 @@
 # Build a complete mod from a plain-language idea
 
-1. Read `references/natural-language-intake.md`; inspect the workspace and ask
-   only blocking questions.
-2. Discover the installed HOI4 build and create or locate the launcher `.mod`,
-   mod root, and `descriptor.mod`. Decide standalone/submod/compatibility status
-   and avoid `replace_path` unless the requested design requires replacement.
-3. Write the content contract and architecture: IDs, databases, callers,
-   lifecycle, AI, assets, localisation, compatibility, save behavior, tests.
-   Start the canonical technical guide and development handoff from the bundled
-   templates when the project has no established equivalents.
-4. Create the smallest playable vertical slice from verified templates. Define
-   objects before consumers and use project conventions for paths/encoding.
-5. Complete the dependency graph: entry points, effects/triggers, UI/GFX,
-   localisation in every requested player language, history, AI, assets,
-   cleanup, and dependency gates. Translate values, not keys or scripted tokens.
-6. Search for missing/stale IDs and placeholders; run validators, encoding and
-   repository checks; inspect a fresh or baseline log if available.
-7. Exercise boundary cases statically: unavailable DLC, missing dependency,
-   invalid scope, cancellation, expiry, reload, AI, and old-save initialization.
-8. Apply the user-willingness, capability, and quota decision in
-   `test-mod.md` before any AI-assisted in-game testing. When authorized, follow
-   `test-mod.md`; if no, provide the smallest manual test plan without opening
-   Steam or changing the playset.
-9. Incorporate test evidence; reconcile code comments; update durable technical
-   documentation and the change-specific handoff; then follow `release-mod.md`.
-
-Done means the requested player experience works as a complete graph, not that
-one central script file exists.
+1. Use `references/natural-language-intake.md` if requirements are open-ended; ask only blocking questions.
+2. Check the installed HOI4 build and create/locate the launcher `.mod`, mod root, and `descriptor.mod`. Avoid `replace_path` unless replacement is genuinely required.
+3. Outline the core IDs, files, lifecycle, compatibility assumptions, and save behavior; create a short technical guide if the project does not have one yet.
+4. Build the smallest playable vertical slice from verified templates (definitions before consumers), then complete the full dependency graph: triggers/effects, UI/GFX, assets, AI, cleanup, dependency gates, and every requested player language.
+5. Check boundary cases statically (missing DLC/dependency, invalid scope, cancel/expiry, reload, AI) and run validation + `git diff --check` + stale-placeholder checks.
+6. Follow [test-mod.md](test-mod.md) before any in-game run; if runtime testing is skipped or unavailable, clearly mark runtime unverified and give brief manual steps if helpful.
+7. Update project docs/comments to match the final implementation, then use [release-mod.md](release-mod.md) when packaging.

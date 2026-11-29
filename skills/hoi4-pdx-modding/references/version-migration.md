@@ -18,10 +18,10 @@ build's documentation and vanilla consumers.
 4. Merge new vanilla containers, callbacks, defaults, fallbacks, and DLC gates
    into retained overrides. Remove an override when an additive file can express
    the same mod behavior.
-5. Validate only the affected paths. Use the shared
-   [runtime-test necessity gate](../../hoi4-content-builder/workflows/test-mod.md)
-   before a launch; a source-only skill refresh does not require one. When a
-   native test is warranted and authorized, inspect its fresh log and the
+5. Validate only the affected paths. Follow
+   [test-mod.md](../../hoi4-content-builder/workflows/test-mod.md) before
+   launching HOI4; a source-only refresh does not require a launch. When an
+   in-game run is needed and authorized, check its fresh `error.log` and the
    smallest affected path. A clean parser does not prove runtime behavior.
 
 ## Current high-risk gates

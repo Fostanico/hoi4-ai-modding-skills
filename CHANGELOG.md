@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0 - 2026-11-29
+
+- 新增可选的本地进程白名单桌面控制 MCP 服务器 `hoi4_desktop`（`mcp-server/hoi4_desktop_mcp.py`，默认关闭、与只读 `hoi4_local` 物理分离），支持在 Google Antigravity、Cursor、Claude Code、Gemini CLI 等不含内置桌面控制的客户端中截图并操作 HOI4、Paradox Launcher 与 Steam 窗口完成实机验收，附配套回归测试 `scripts/test-desktop-mcp-server.py`。
+  Add the optional, process-whitelisted local desktop MCP server `hoi4_desktop` (disabled by default and physically separate from read-only `hoi4_local`) for live HOI4 testing in clients without built-in Computer Use, together with `scripts/test-desktop-mcp-server.py`.
+- 新增 HOI4 控制台命令查询工具 `lookup_hoi4_console_commands`（同时接入 `hoi4_local` 与 `hoi4_desktop`）、内置 1.20.0 控制台命令目录（`mcp-server/hoi4_console_commands.json`）及 `console-commands.md` 参考文档。
+  Add the `lookup_hoi4_console_commands` MCP tool (wired into both `hoi4_local` and `hoi4_desktop`), bundled HOI4 1.20.0 command catalog, and `console-commands.md` reference.
+- 重写五语 README 与通用 Mod 开发指南（中/英/日/韩/俄），补齐安装指南、`hoi4_local` 与 `hoi4_desktop` 配置文档的英/日/韩/俄四语版本。
+  Rewrite the five-language READMEs and modding guides (ZH-CN/EN/JA/KO/RU) and add complete EN/JA/KO/RU installation and MCP setup docs.
+- 大幅精简三套 Skill 入口与 16 份核心工作流/审查文档（总行数压缩 63%），去除重复的哈希告诫、模型专属门禁与冗长流程仪式，完整保留全部 HOI4 技术规则、按需校验通道、控制台优先测试与停工边界；发布说明见 [v1.10.0](docs/releases/v1.10.0.md)。
+  Streamline the three skill entrypoints and core workflow/review guides (-63% across 16 files), removing duplicated hash warnings, model-specific gates, and ceremonial checklists while keeping all HOI4 technical rules, proportional validation lanes, console-first testing, and stop boundaries. See [v1.10.0](docs/releases/v1.10.0.md).
+
 ## 1.9.0 - 2026-11-21
 
 - 按官方公告和本机 Operation Postern 1.20.0.0.8873（0c4f）更新原版文档索引

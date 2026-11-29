@@ -1,20 +1,8 @@
 # Release a mod or skill-backed change
 
-1. Confirm target game version, required DLCs/dependencies, supported bookmark,
-   descriptor metadata, thumbnail, and `replace_path` behavior.
-2. Remove sample placeholders, staging files, private paths, secrets, logs,
-   caches, backups, and unrelated source assets from the release tree.
-3. Run target validators, encoding checks, conflict/stale-ID searches, override
-   audit, and repository diff checks. Record runtime evidence separately.
-4. Ensure user-facing localisation, licenses, third-party attribution, and
-   redistribution rights cover every bundled code and asset. Do not redistribute
-   Paradox or third-party game assets merely because they were verification
-   sources.
-5. Verify the canonical technical guide, current development handoff, and code
-   comments match the released implementation. Record runtime gaps honestly.
-6. Package from a clean manifest with relative paths and inspect the archive
-   listing before publishing. Record the version, source revision, and package
-   size. Add an archive checksum only when the recipient or release channel
-   requires it, or when diagnosing a specific transfer/corruption problem.
-7. Publish source and tagged releases from a repository when possible so users
-   can review history and install only the intended skill/mod directories.
+1. Verify target HOI4 build, required DLCs/dependencies, descriptor metadata, thumbnail, and `replace_path` settings.
+2. Remove sample placeholders, staging files, private paths, secrets, logs, caches, and stray backups from the release tree.
+3. Run target validators, encoding/diff checks, and stale-ID/override checks as appropriate; keep static and runtime status clearly separated.
+4. Confirm licenses, third-party attribution, and redistribution rights for bundled code and assets (never bundle Paradox or third-party verification sources).
+5. Ensure canonical docs and code comments match the released version.
+6. Package from a clean relative-path manifest, inspect the archive contents, and record version, revision, and size. Publish tagged source releases when possible.
