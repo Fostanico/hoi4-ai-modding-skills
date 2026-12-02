@@ -14,10 +14,11 @@
   - `paradox launcher.exe`、`dowser.exe`
   - `steam.exe`、`steamwebhelper.exe`
 - **クライアント領域限定キャプチャと境界チェック**：ホワイトリスト確認済みウィンドウのクライアント領域だけを撮影します（`PrintWindow(PW_RENDERFULLCONTENT)` 優先、DX11 黒フレーム時は前面確認済みのクライアント矩形に限定した `BitBlt` へフォールバック）。クリック・ドラッグ・スクロールはすべてウィンドウ相対座標で、範囲外は即座に拒否します。
-- **リアルタイム前面確認と緊急停止**：入力の直前に前面ウィンドウを再検証し、`Alt+Tab` / `Alt+F4` を禁止。マウスを画面左上隅（`x <= 4, y <= 4`）へ動かせば即座に入力を緊急停止できます。
+- **リアルタイム前面・遮蔽・ロック確認と緊急停止**：入力の直前に前面ウィンドウ・ロック画面（`LockApp.exe`）・対象座標の重なり（`WindowFromPoint`）を再検証し、`Win`/`Meta`・`Alt+Tab`・`Alt+F4`・`Ctrl+Alt+Del`・`Ctrl+Shift+Esc` を禁止。マウスを画面左上隅（`x <= 4, y <= 4`）へ動かせば即座に入力を緊急停止できます。
 - **HOI4 実機テストに最適化した工夫**：
   - Per-Monitor V2 DPI 対応とマルチモニター仮想デスクトップ座標マッピング
-  - DirectX 互換ハードウェアスキャンコードによるホットキー送信（`` ` `` コンソール、`Space`、`Esc`）
+  - `capture_id` による古い座標の誤クリック防止、ネイティブ解像度の部分拡大（`zoom_hoi4_capture` ＋ `zoom_id`）、差分検知待機（`wait_hoi4_screen` で変化がないときは重複 PNG を省略）
+  - DirectX 互換ハードウェアスキャンコード、テンキー（`kp_0..9` / `kp_add`）、文字列コード指定（`ctrl+s`、`esc space`）に対応
   - `KEYEVENTF_UNICODE` による UTF-16 直注入で日本語・中国語・韓国語 IME を完全回避（`cp 100` や `pp 500` が変換されたりスペースが消えたりしません）
   - 隔離デスクトップ自己診断：`list_hoi4_windows` が `desktop_name` を返し、非 `Default` デスクトップ上で隔離実行されている場合は即座に警告
   - Steam 起動 URI は `steam://rungameid/394360` 固定かつ `confirm_user_authorized: true` 必須で、`test-mod.md` の承認・設定復元ルールを厳守
@@ -28,18 +29,21 @@
 2. **ボーダレスフルスクリーンまたはウィンドウモード推奨**：排他フルスクリーンでは一部ドライバが GDI / `PrintWindow` キャプチャを遮断します。
 3. **権限レベルの一致**：`hoi4.exe` は通常ユーザー権限で起動してください（管理者実行すると一般権限クライアントからの `SendInput` が届きません）。
 
-## 提供ツール（11 種）
+## 提供ツール（14 種）
 
 | ツール | 種別 | 用途 |
 | --- | --- | --- |
 | `list_hoi4_windows` | 読み取り専用 | 可視のホワイトリスト対象ウィンドウ一覧（ハンドル・プロセス名・タイトル・クライアント寸法・前面状態・デスクトップ名） |
-| `capture_hoi4_window` | 読み取り専用 | 対象ウィンドウのクライアント領域だけを PNG 撮影し、座標情報・一時ファイルパス・インライン MCP 画像を返す |
+| `capture_hoi4_window` | 読み取り専用 | 対象ウィンドウのクライアント領域だけを PNG 撮影し、`capture_id`・座標情報・一時ファイルパス・インライン MCP 画像を返す |
+| `zoom_hoi4_capture` | 読み取り専用 | キャッシュ済みネイティブ解像度キャプチャの一部を拡大切り出しし、細かい UI 向けの `zoom_id` を返す |
+| `wait_hoi4_screen` | 読み取り専用 | アニメーションや読込完了を待機（`settle` / `until_change`）；画素変化があるときだけ新規 PNG を返す |
 | `focus_hoi4_window` | 対話操作 | 最小化解除と前面化（バックグラウンドからのフォーカス引き継ぎ対応） |
-| `click_hoi4_window` | 対話操作 | 正規化（`0.0–1.0`）・クライアント px・画像 px でウィンドウ内をクリック（直後の撮影オプション付き） |
-| `drag_hoi4_window` | 対話操作 | ウィンドウ内を滑らかにドラッグ（マップ移動・スクロールバー・可動パネル） |
-| `scroll_hoi4_window` | 対話操作 | 指定座標でマウスホイールを回転（ズーム・ディシジョン／国家方針一覧スクロール） |
-| `send_hoi4_keys` | 対話操作 | DirectX ハードウェアスキャンコードでキー・ショートカットを送信（`Alt+Tab` / `Alt+F4` 禁止） |
-| `type_hoi4_text` | 対話操作 | IME を回避する Unicode 直注入で短文を入力（上限 500 文字） |
+| `move_hoi4_cursor` | 対話操作 | クリックせずホバー移動（既定で撮影）し、HOI4 のツールチップや特性説明を確認 |
+| `click_hoi4_window` | 対話操作 | 正規化・`client`・`image`・`zoom_id` で 1〜3 回クリック（`capture_id` 検証と遮蔽チェック付き） |
+| `drag_hoi4_window` | 対話操作 | 2 点間または 2〜32 点の `path` で滑らかにドラッグ（マップ移動・前線描画・スクロールバー） |
+| `scroll_hoi4_window` | 対話操作 | 指定座標で縦横スクロール（`notches` / `horizontal_notches` または `direction`＋`amount`） |
+| `send_hoi4_keys` | 対話操作 | DirectX スキャンコード・テンキー・`key_chord` 連続入力（システム脱出系ショートカット禁止・直後撮影可） |
+| `type_hoi4_text` | 対話操作 | IME を回避する Unicode 直注入で短文を入力（上限 500 文字・直後撮影可） |
 | `lookup_hoi4_console_commands` | 読み取り専用 | 実行前に HOI4 1.20.0 の全 458 コンソールコマンド・変数を検索（構文・例・AI 影響・製品版可否） |
 | `run_hoi4_console_command` | 対話操作 | **`hoi4.exe` 専用**：コンソール（`` ` ``）を開き 1 行コマンドを実行、任意で閉じて撮影（構文ミスの注意喚起付き） |
 | `launch_hoi4_steam` | 対話操作 | ユーザーの明示承認後に `steam://rungameid/394360` を起動（`confirm_user_authorized: true` 必須） |
@@ -105,4 +109,4 @@ Codex デスクトップ版はネイティブの Computer Use を標準搭載し
 python scripts/test-desktop-mcp-server.py
 ```
 
-プロセスホワイトリスト拒否、範囲外座標の遮断、純 Python PNG 往復変換、`null` 引数フォールバック、コンソール検索と構文警告、JSON-RPC ハンドシェイク、全 11 ツール定義、未承認 `launch_hoi4_steam` 拒否を一括検証します。Steam の起動やデスクトップ操作は一切発生しません。
+プロセスホワイトリスト拒否、範囲外座標の遮断、純 Python PNG 往復変換、`zoom_id`/`capture_id` 失効チェック、フレーム差分検出、キーコード解析とシステムキー遮断、`null` 引数フォールバック、コンソール検索と構文警告、JSON-RPC ハンドシェイク、全 14 ツール定義、未承認 `launch_hoi4_steam` 拒否を一括検証します。Steam の起動やデスクトップ操作は一切発生しません。

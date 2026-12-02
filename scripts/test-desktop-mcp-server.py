@@ -106,6 +106,78 @@ def test_unit_helpers() -> None:
     ok_lint = mod.inspect_console_command("eval_effect set_country_flag = my_flag")
     require(ok_lint == {}, f"Valid eval_effect should emit no advisory: {ok_lint}")
 
+    # 6. Native crop, zoom_id mapping, stale capture_id/zoom_id rejection, and frame diff
+    # Build a 200x100 RGB frame with a distinct pixel at (120, 60)
+    frame_a = bytearray(200 * 100 * 3)
+    off = (60 * 200 + 120) * 3
+    frame_a[off : off + 3] = b"\xaa\xbb\xcc"
+    frame_a_bytes = bytes(frame_a)
+
+    rx, ry, rw, rh = mod.compute_crop_rect(110, 55, 130, 65, 200, 100, pad_ratio=0.1, min_w=120, min_h=60)
+    require((rw, rh) == (120, 60), f"Minimum zoom crop size not enforced: {(rx, ry, rw, rh)}")
+    require(0 <= rx and rx + rw <= 200 and 0 <= ry and ry + rh <= 100, "Crop rect escaped frame bounds")
+    cropped = mod.crop_rgb(frame_a_bytes, 200, 100, rx, ry, rw, rh)
+    require(len(cropped) == rw * rh * 3, "Cropped RGB byte length mismatch")
+    rel_off = ((60 - ry) * rw + (120 - rx)) * 3
+    require(cropped[rel_off : rel_off + 3] == b"\xaa\xbb\xcc", "Cropped pixel value mismatch")
+
+    cid = mod.cache_capture(12345, 777, "hoi4.exe", 200, 100, 100, 50, frame_a_bytes)
+    zid = mod.cache_zoom(cid, 12345, 200, 100, rx, ry, rw, rh, rw, rh)
+    mx, my = mod.map_zoom_coords(120 - rx, 60 - ry, zid, 12345, 200, 100)
+    require((mx, my) == (120, 60), f"Zoom coordinate roundtrip mismatch: {(mx, my)} != (120, 60)")
+
+    # Stale window size / mismatched hwnd must be rejected for zoom_id and capture_id
+    for stale_fn in [
+        lambda: mod.map_zoom_coords(10, 10, zid, 99999, 200, 100),
+        lambda: mod.map_zoom_coords(10, 10, zid, 12345, 1920, 1080),
+        lambda: mod.resolve_action_coords({"capture_id": cid, "coord_space": "image"}, {"hwnd": 12345, "client_width": 1920, "client_height": 1080}, 50, 25),
+    ]:
+        raised = False
+        try:
+            stale_fn()
+        except mod.ToolInputError:
+            raised = True
+        require(raised, "Stale capture_id/zoom_id must be rejected")
+
+    # Auto-filled image_width/image_height via capture_id
+    acx, acy = mod.resolve_action_coords(
+        {"capture_id": cid, "coord_space": "image"},
+        {"hwnd": 12345, "client_width": 200, "client_height": 100},
+        50,
+        25,
+    )
+    require(99 <= acx <= 102 and 49 <= acy <= 52, f"capture_id image autofill mismatch: {(acx, acy)}")
+
+    # Frame diff: identical vs changed vs resized
+    same_diff = mod.rgb_frame_diff(frame_a_bytes, 200, 100, frame_a_bytes, 200, 100)
+    require(same_diff["changed_pixel_ratio"] == 0.0 and not same_diff["dimensions_changed"], f"Identical frames diffed: {same_diff}")
+    frame_b = bytes([255] * (200 * 100 * 3))
+    big_diff = mod.rgb_frame_diff(frame_a_bytes, 200, 100, frame_b, 200, 100)
+    require(big_diff["changed_pixel_ratio"] > 0.9, f"Full frame change missed: {big_diff}")
+    resize_diff = mod.rgb_frame_diff(frame_a_bytes, 200, 100, b"\x00" * (10 * 10 * 3), 10, 10)
+    require(resize_diff["dimensions_changed"] is True, "Resized frame not flagged")
+
+    # 7. Key chord parser, numpad support, and strict OS-key blocking
+    require(mod.parse_key_chord("ctrl+s") == [["ctrl", "s"]], "Chord parse failed")
+    require(mod.parse_key_chord("esc space kp_add") == [["esc"], ["space"], ["kp_add"]], "Sequence parse failed")
+    require(len(mod.validate_key_combo(["ctrl", "shift", "f1"])) == 3, "Valid combo rejected")
+    require(mod.validate_key_combo(["kp_0"]) == [0x60], "Numpad kp_0 mapping wrong")
+    for blocked_combo in (
+        ["win", "r"],
+        ["meta", "l"],
+        ["super"],
+        ["alt", "tab"],
+        ["alt", "f4"],
+        ["ctrl", "alt", "del"],
+        ["ctrl", "shift", "esc"],
+    ):
+        raised = False
+        try:
+            mod.validate_key_combo(blocked_combo)
+        except mod.ToolInputError:
+            raised = True
+        require(raised, f"Blocked combo must be rejected: {blocked_combo}")
+
 
 def send(process: subprocess.Popen[str], payload: dict) -> dict:
     assert process.stdin is not None and process.stdout is not None
@@ -152,7 +224,10 @@ def test_stdio_protocol() -> None:
         expected_tools = {
             "list_hoi4_windows",
             "capture_hoi4_window",
+            "zoom_hoi4_capture",
+            "wait_hoi4_screen",
             "focus_hoi4_window",
+            "move_hoi4_cursor",
             "click_hoi4_window",
             "drag_hoi4_window",
             "scroll_hoi4_window",
@@ -165,7 +240,10 @@ def test_stdio_protocol() -> None:
         require(set(tools.keys()) == expected_tools, f"Unexpected tool set: {sorted(tools.keys())}")
         require(tools["list_hoi4_windows"]["annotations"]["readOnlyHint"] is True, "list_hoi4_windows must be readOnly")
         require(tools["capture_hoi4_window"]["annotations"]["readOnlyHint"] is True, "capture_hoi4_window must be readOnly")
+        require(tools["zoom_hoi4_capture"]["annotations"]["readOnlyHint"] is True, "zoom_hoi4_capture must be readOnly")
+        require(tools["wait_hoi4_screen"]["annotations"]["readOnlyHint"] is True, "wait_hoi4_screen must be readOnly")
         require(tools["lookup_hoi4_console_commands"]["annotations"]["readOnlyHint"] is True, "lookup_hoi4_console_commands must be readOnly")
+        require(tools["move_hoi4_cursor"]["annotations"]["readOnlyHint"] is False, "move_hoi4_cursor must not be readOnly")
         require(tools["click_hoi4_window"]["annotations"]["readOnlyHint"] is False, "click_hoi4_window must not be readOnly")
 
         # Non-intrusive live whitelist listing on Windows
@@ -247,7 +325,22 @@ def test_stdio_protocol() -> None:
         )
         require(zh_resp["result"]["isError"] is False and zh_resp["result"]["structuredContent"]["match_count"] >= 1, "Chinese intent lookup failed")
 
-        print("Desktop MCP smoke & safety-boundary tests passed (11 tools verified, zero desktop side effects).")
+        # Must reject unknown capture_id in zoom_hoi4_capture cleanly
+        bad_zoom = send(
+            process,
+            {
+                "jsonrpc": "2.0",
+                "id": 8,
+                "method": "tools/call",
+                "params": {
+                    "name": "zoom_hoi4_capture",
+                    "arguments": {"capture_id": "cap_9999", "x1": 0.1, "y1": 0.1, "x2": 0.4, "y2": 0.4},
+                },
+            },
+        )
+        require(bad_zoom["result"]["isError"] is True, "zoom_hoi4_capture must reject unknown capture_id")
+
+        print("Desktop MCP smoke & safety-boundary tests passed (14 tools verified, zero desktop side effects).")
     finally:
         if process.stdin:
             process.stdin.close()

@@ -42,7 +42,7 @@ from hoi4_console_catalog import (  # noqa: E402
 
 
 SERVER_NAME = "hoi4-desktop-control"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = "1.1.0"
 LATEST_PROTOCOL = "2025-11-25"
 SUPPORTED_PROTOCOLS = {
     "2024-11-05",
@@ -52,6 +52,8 @@ SUPPORTED_PROTOCOLS = {
 }
 MAX_MESSAGE_BYTES = 4 * 1024 * 1024
 MAX_CAPTURE_FILES = 20
+MAX_CACHED_CAPTURES = 8
+MAX_CACHED_ZOOMS = 16
 HOI4_STEAM_APP_ID = "394360"
 
 ALLOWED_PROCESSES = frozenset(
@@ -161,6 +163,277 @@ def is_uniform_black(rgb: bytes) -> bool:
         if rgb[i] > 2 or rgb[i + 1] > 2 or rgb[i + 2] > 2:
             return False
     return True
+
+
+def crop_rgb(
+    rgb: bytes,
+    width: int,
+    height: int,
+    x: int,
+    y: int,
+    crop_w: int,
+    crop_h: int,
+) -> bytes:
+    """Extract a tight RGB24 sub-rectangle from a full RGB24 frame."""
+    if width <= 0 or height <= 0 or len(rgb) != width * height * 3:
+        raise ToolInputError("Source RGB buffer does not match its declared dimensions.")
+    if crop_w <= 0 or crop_h <= 0 or x < 0 or y < 0 or x + crop_w > width or y + crop_h > height:
+        raise ToolInputError(
+            f"Crop rect ({x}, {y}, {crop_w}x{crop_h}) falls outside {width}x{height}."
+        )
+    stride = width * 3
+    row_bytes = crop_w * 3
+    out = bytearray(row_bytes * crop_h)
+    dst = 0
+    for row in range(y, y + crop_h):
+        src = row * stride + x * 3
+        out[dst : dst + row_bytes] = rgb[src : src + row_bytes]
+        dst += row_bytes
+    return bytes(out)
+
+
+def compute_crop_rect(
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+    width: int,
+    height: int,
+    pad_ratio: float = 0.15,
+    min_w: int = 120,
+    min_h: int = 60,
+) -> tuple[int, int, int, int]:
+    """Normalize, pad, enforce minimum legible size, and clamp a zoom crop rect."""
+    if width <= 0 or height <= 0:
+        raise ToolInputError("Cannot crop a zero-sized capture.")
+    left = max(0, min(width - 1, min(x1, x2)))
+    right = max(0, min(width - 1, max(x1, x2)))
+    top = max(0, min(height - 1, min(y1, y2)))
+    bottom = max(0, min(height - 1, max(y1, y2)))
+
+    raw_w = max(1, right - left + 1)
+    raw_h = max(1, bottom - top + 1)
+    pad = max(0.0, min(0.5, float(pad_ratio)))
+    pad_x = int(round(raw_w * pad))
+    pad_y = int(round(raw_h * pad))
+
+    left = max(0, left - pad_x)
+    right = min(width - 1, right + pad_x)
+    top = max(0, top - pad_y)
+    bottom = min(height - 1, bottom + pad_y)
+
+    cw = right - left + 1
+    ch = bottom - top + 1
+    target_min_w = min(width, max(1, min_w))
+    target_min_h = min(height, max(1, min_h))
+    if cw < target_min_w:
+        cx = (left + right) / 2.0
+        left = int(round(cx - target_min_w / 2.0))
+        left = max(0, min(width - target_min_w, left))
+        cw = target_min_w
+    if ch < target_min_h:
+        cy = (top + bottom) / 2.0
+        top = int(round(cy - target_min_h / 2.0))
+        top = max(0, min(height - target_min_h, top))
+        ch = target_min_h
+    return left, top, cw, ch
+
+
+def rgb_frame_diff(
+    rgb_a: bytes,
+    w_a: int,
+    h_a: int,
+    rgb_b: bytes,
+    w_b: int,
+    h_b: int,
+    channel_threshold: int = 12,
+) -> dict[str, Any]:
+    """Fast sampled pixel difference between two RGB24 frames (pure Python)."""
+    if (w_a, h_a) != (w_b, h_b) or len(rgb_a) != len(rgb_b):
+        return {
+            "dimensions_changed": True,
+            "mean_abs_diff": 255.0,
+            "changed_pixel_ratio": 1.0,
+            "sampled_pixels": 0,
+        }
+    total_pixels = w_a * h_a
+    if total_pixels <= 0:
+        return {
+            "dimensions_changed": False,
+            "mean_abs_diff": 0.0,
+            "changed_pixel_ratio": 0.0,
+            "sampled_pixels": 0,
+        }
+    # Sample ~6,000 evenly distributed pixels (prime stride avoids grid aliasing).
+    pixel_step = max(1, total_pixels // 6000)
+    if pixel_step > 1 and pixel_step % 2 == 0:
+        pixel_step += 1
+    byte_step = pixel_step * 3
+    total_abs = 0
+    changed_px = 0
+    sampled = 0
+    for i in range(0, len(rgb_a) - 2, byte_step):
+        dr = abs(rgb_a[i] - rgb_b[i])
+        dg = abs(rgb_a[i + 1] - rgb_b[i + 1])
+        db = abs(rgb_a[i + 2] - rgb_b[i + 2])
+        total_abs += dr + dg + db
+        if dr >= channel_threshold or dg >= channel_threshold or db >= channel_threshold:
+            changed_px += 1
+        sampled += 1
+    mean_abs = (total_abs / (sampled * 3.0)) if sampled else 0.0
+    ratio = (changed_px / sampled) if sampled else 0.0
+    return {
+        "dimensions_changed": False,
+        "mean_abs_diff": round(mean_abs, 3),
+        "changed_pixel_ratio": round(ratio, 5),
+        "sampled_pixels": sampled,
+    }
+
+
+_CAPTURE_SEQ = 0
+_ZOOM_SEQ = 0
+_CAPTURE_CACHE: dict[str, dict[str, Any]] = {}
+_LAST_CAPTURE_BY_HWND: dict[int, str] = {}
+_ZOOM_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def cache_capture(
+    hwnd: int,
+    pid: int,
+    process_name: str,
+    client_w: int,
+    client_h: int,
+    image_w: int,
+    image_h: int,
+    native_rgb: bytes,
+) -> str:
+    global _CAPTURE_SEQ
+    _CAPTURE_SEQ += 1
+    capture_id = f"cap_{_CAPTURE_SEQ}"
+    _CAPTURE_CACHE[capture_id] = {
+        "capture_id": capture_id,
+        "hwnd": hwnd,
+        "pid": pid,
+        "process_name": process_name,
+        "client_width": client_w,
+        "client_height": client_h,
+        "image_width": image_w,
+        "image_height": image_h,
+        "native_rgb": native_rgb,
+        "timestamp": time.time(),
+    }
+    _LAST_CAPTURE_BY_HWND[hwnd] = capture_id
+    while len(_CAPTURE_CACHE) > MAX_CACHED_CAPTURES:
+        oldest = next(iter(_CAPTURE_CACHE))
+        _CAPTURE_CACHE.pop(oldest, None)
+    return capture_id
+
+
+def cache_zoom(
+    capture_id: str,
+    hwnd: int,
+    client_w: int,
+    client_h: int,
+    crop_x: int,
+    crop_y: int,
+    crop_w: int,
+    crop_h: int,
+    zoom_w: int,
+    zoom_h: int,
+) -> str:
+    global _ZOOM_SEQ
+    _ZOOM_SEQ += 1
+    zoom_id = f"zoom_{_ZOOM_SEQ}"
+    _ZOOM_CACHE[zoom_id] = {
+        "zoom_id": zoom_id,
+        "capture_id": capture_id,
+        "hwnd": hwnd,
+        "client_width": client_w,
+        "client_height": client_h,
+        "crop_x": crop_x,
+        "crop_y": crop_y,
+        "crop_w": crop_w,
+        "crop_h": crop_h,
+        "zoom_width": zoom_w,
+        "zoom_height": zoom_h,
+        "timestamp": time.time(),
+    }
+    while len(_ZOOM_CACHE) > MAX_CACHED_ZOOMS:
+        oldest = next(iter(_ZOOM_CACHE))
+        _ZOOM_CACHE.pop(oldest, None)
+    return zoom_id
+
+
+def map_zoom_coords(
+    x: float,
+    y: float,
+    zoom_id: str,
+    hwnd: int,
+    client_w: int,
+    client_h: int,
+) -> tuple[int, int]:
+    """Map pixel coordinates inside a cached zoom_hoi4_capture image back to client pixels."""
+    entry = _ZOOM_CACHE.get(zoom_id)
+    if entry is None:
+        raise ToolInputError(
+            f"Unknown or expired zoom_id '{zoom_id}'. Call zoom_hoi4_capture again before acting."
+        )
+    if entry["hwnd"] != hwnd or entry["client_width"] != client_w or entry["client_height"] != client_h:
+        raise ToolInputError(
+            f"zoom_id '{zoom_id}' is stale (window handle or dimensions changed since capture). "
+            "Recapture and zoom again before acting."
+        )
+    zw, zh = entry["zoom_width"], entry["zoom_height"]
+    if not (0 <= x < zw and 0 <= y < zh):
+        raise ToolInputError(
+            f"Zoom coordinates ({x}, {y}) are outside zoom image bounds {zw}x{zh}."
+        )
+    cx = entry["crop_x"] + int(round((x + 0.5) * entry["crop_w"] / zw))
+    cy = entry["crop_y"] + int(round((y + 0.5) * entry["crop_h"] / zh))
+    cx = max(entry["crop_x"], min(entry["crop_x"] + entry["crop_w"] - 1, cx))
+    cy = max(entry["crop_y"], min(entry["crop_y"] + entry["crop_h"] - 1, cy))
+    if not (0 <= cx < client_w and 0 <= cy < client_h):
+        raise ToolInputError(
+            f"Resolved zoom client coordinates ({cx}, {cy}) fall outside window bounds {client_w}x{client_h}."
+        )
+    return cx, cy
+
+
+def resolve_action_coords(
+    args: dict[str, Any],
+    info: dict[str, Any],
+    x: float,
+    y: float,
+) -> tuple[int, int]:
+    """Resolve client pixels from zoom_id, capture_id, or normalized/image/client coord_space."""
+    cw, ch = info["client_width"], info["client_height"]
+    zoom_id = args.get("zoom_id")
+    raw_space = args.get("coord_space")
+    if zoom_id:
+        return map_zoom_coords(x, y, str(zoom_id), info["hwnd"], cw, ch)
+    if raw_space == "zoom":
+        raise ToolInputError("zoom_id is required when coord_space='zoom'.")
+
+    image_w = args.get("image_width")
+    image_h = args.get("image_height")
+    capture_id = args.get("capture_id")
+    if capture_id:
+        cap = _CAPTURE_CACHE.get(str(capture_id))
+        if cap is None:
+            raise ToolInputError(
+                f"Unknown or expired capture_id '{capture_id}'. Call capture_hoi4_window again before acting."
+            )
+        if cap["hwnd"] != info["hwnd"] or cap["client_width"] != cw or cap["client_height"] != ch:
+            raise ToolInputError(
+                f"capture_id '{capture_id}' is stale (window handle or dimensions changed). "
+                "Recapture before acting."
+            )
+        if image_w is None and image_h is None:
+            image_w = cap["image_width"]
+            image_h = cap["image_height"]
+
+    coord_space = str(raw_space or ("image" if (capture_id and image_w and image_h and (x > 1.0 or y > 1.0)) else "normalized"))
+    return validate_client_coords(x, y, cw, ch, coord_space, image_w, image_h)
 
 
 def normalize_process_name(path_or_name: str) -> str:
@@ -312,8 +585,10 @@ if IS_WINDOWS:
     MOUSEEVENTF_MIDDLEDOWN = 0x0020
     MOUSEEVENTF_MIDDLEUP = 0x0040
     MOUSEEVENTF_WHEEL = 0x0800
+    MOUSEEVENTF_HWHEEL = 0x01000
     MOUSEEVENTF_VIRTUALDESK = 0x4000
     MOUSEEVENTF_ABSOLUTE = 0x8000
+    GA_ROOT = 2
 
     KEYEVENTF_EXTENDEDKEY = 0x0001
     KEYEVENTF_KEYUP = 0x0002
@@ -369,6 +644,10 @@ if IS_WINDOWS:
     user32.AttachThreadInput.restype = wintypes.BOOL
     user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
     user32.GetCursorPos.restype = wintypes.BOOL
+    user32.WindowFromPoint.argtypes = [POINT]
+    user32.WindowFromPoint.restype = wintypes.HWND
+    user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetAncestor.restype = wintypes.HWND
     user32.GetThreadDesktop.argtypes = [wintypes.DWORD]
     user32.GetThreadDesktop.restype = wintypes.HANDLE
     user32.GetUserObjectInformationW.argtypes = [
@@ -435,10 +714,17 @@ VK_MAP: dict[str, int] = {
     "enter": 0x0D,
     "return": 0x0D,
     "shift": 0x10,
+    "lshift": 0x10,
+    "shift_l": 0x10,
     "ctrl": 0x11,
     "control": 0x11,
+    "lctrl": 0x11,
+    "control_l": 0x11,
     "alt": 0x12,
+    "lalt": 0x12,
+    "alt_l": 0x12,
     "pause": 0x13,
+    "capslock": 0x14,
     "esc": 0x1B,
     "escape": 0x1B,
     "space": 0x20,
@@ -452,6 +738,7 @@ VK_MAP: dict[str, int] = {
     "up": 0x26,
     "right": 0x27,
     "down": 0x28,
+    "printscreen": 0x2C,
     "insert": 0x2D,
     "delete": 0x2E,
     "del": 0x2E,
@@ -463,11 +750,24 @@ VK_MAP: dict[str, int] = {
     "equals": 0xBB,
     "=": 0xBB,
     "+": 0x6B,  # Numpad add (HOI4 speed up)
+    "numpad_multiply": 0x6A,
+    "kp_multiply": 0x6A,
     "numpad_add": 0x6B,
+    "kp_add": 0x6B,
     "numpad_subtract": 0x6D,
+    "kp_subtract": 0x6D,
+    "numpad_decimal": 0x6E,
+    "kp_decimal": 0x6E,
+    "numpad_divide": 0x6F,
+    "kp_divide": 0x6F,
+    "numpad_enter": 0x0D,
+    "kp_enter": 0x0D,
     "comma": 0xBC,
+    "less": 0xBC,
     "period": 0xBE,
+    "greater": 0xBE,
     "slash": 0xBF,
+    "question": 0xBF,
     "semicolon": 0xBA,
     "quote": 0xDE,
     "lbracket": 0xDB,
@@ -480,8 +780,64 @@ for _c in "abcdefghijklmnopqrstuvwxyz":
     VK_MAP[_c] = ord(_c.upper())
 for _d in "0123456789":
     VK_MAP[_d] = ord(_d)
+for _n in range(10):
+    VK_MAP[f"numpad_{_n}"] = 0x60 + _n
+    VK_MAP[f"kp_{_n}"] = 0x60 + _n
 
-EXTENDED_VKS = frozenset({0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E})
+BLOCKED_SYSTEM_KEYS = frozenset(
+    {"win", "lwin", "rwin", "windows", "meta", "super", "cmd", "command", "os"}
+)
+EXTENDED_VKS = frozenset({0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x6F})
+
+
+def parse_key_chord(key_chord: str) -> list[list[str]]:
+    """Parse a space-separated sequence of '+'-joined key chords (e.g. 'ctrl+s', 'esc space')."""
+    text = str(key_chord or "").strip()
+    if not text:
+        raise ToolInputError("key_chord must be a non-empty string.")
+    if len(text) > 100:
+        raise ToolInputError("key_chord is capped at 100 characters.")
+    tokens = text.split()
+    if len(tokens) > 8:
+        raise ToolInputError("key_chord supports at most 8 sequential presses per call.")
+    chords: list[list[str]] = []
+    for tok in tokens:
+        if tok == "+":
+            chords.append(["+"])
+            continue
+        parts = [p.strip() for p in tok.split("+") if p.strip()]
+        if not parts or len(parts) > 4:
+            raise ToolInputError(f"Invalid key chord segment: {tok!r} (expected 1..4 keys).")
+        chords.append(parts)
+    return chords
+
+
+def validate_key_combo(keys: list[str]) -> list[int]:
+    """Validate key names and enforce OS-boundary key safety policy."""
+    if not keys or len(keys) > 4:
+        raise ToolInputError("keys must contain 1 to 4 key names.")
+    vks: list[int] = []
+    norm_set: set[str] = set()
+    for k in keys:
+        norm = str(k).strip().lower()
+        if norm in BLOCKED_SYSTEM_KEYS:
+            raise ToolInputError(
+                f"System key {k!r} (Windows/Meta/Super) is blocked by policy."
+            )
+        if norm not in VK_MAP:
+            raise ToolInputError(f"Unsupported key name: {k!r}")
+        norm_set.add(norm)
+        vks.append(VK_MAP[norm])
+    has_ctrl = bool(norm_set & {"ctrl", "control", "lctrl", "control_l"})
+    has_alt = bool(norm_set & {"alt", "lalt", "alt_l"})
+    has_shift = bool(norm_set & {"shift", "lshift", "shift_l"})
+    if (has_alt and "tab" in norm_set) or (has_alt and "f4" in norm_set):
+        raise ToolInputError("Window-switching or force-close combos (Alt+Tab / Alt+F4) are blocked by policy.")
+    if has_ctrl and has_alt and ({"delete", "del"} & norm_set):
+        raise ToolInputError("Ctrl+Alt+Delete is blocked by policy.")
+    if has_ctrl and has_shift and ({"esc", "escape"} & norm_set):
+        raise ToolInputError("Ctrl+Shift+Esc (Task Manager) is blocked by policy.")
+    return vks
 
 
 def require_windows() -> None:
@@ -498,6 +854,35 @@ def check_failsafe() -> None:
                 "Emergency failsafe triggered: mouse cursor is in the top-left corner (<=4, <=4). "
                 "Move the cursor away to resume input."
             )
+    fg = _foreground_hwnd()
+    if fg:
+        fg_pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(fg, ctypes.byref(fg_pid))
+        fg_proc = get_process_name_for_pid(fg_pid.value)
+        if fg_proc == "lockapp.exe":
+            raise ToolInputError(
+                "Windows desktop is locked (LockApp.exe is in the foreground). "
+                "Unlock the desktop before resuming input."
+            )
+
+
+def verify_point_not_occluded(sx: int, sy: int, expected_hwnd: int, expected_pid: int) -> None:
+    """Refuse pointer input if an unrelated non-target window covers (sx, sy)."""
+    hit = int(user32.WindowFromPoint(POINT(sx, sy)) or 0)
+    if not hit:
+        return
+    root = int(user32.GetAncestor(hit, GA_ROOT) or hit)
+    if root == expected_hwnd or hit == expected_hwnd:
+        return
+    hit_pid = wintypes.DWORD(0)
+    user32.GetWindowThreadProcessId(root, ctypes.byref(hit_pid))
+    if hit_pid.value == expected_pid:
+        return
+    hit_proc = get_process_name_for_pid(hit_pid.value) or "unknown"
+    raise ToolInputError(
+        f"Target point ({sx}, {sy}) is occluded by another window (hwnd={root}, process={hit_proc}), "
+        "not the verified HOI4/Launcher/Steam target. Bring the target window cleanly to the front and retry."
+    )
 
 
 def get_process_name_for_pid(pid: int) -> str | None:
@@ -889,18 +1274,7 @@ def key_event_scancode(vk: int, key_up: bool = False) -> INPUT:
 
 
 def send_key_combo(keys: list[str], hold_ms: int = 40) -> None:
-    if not keys or len(keys) > 4:
-        raise ToolInputError("keys must contain 1 to 4 key names.")
-    vks: list[int] = []
-    for k in keys:
-        norm = str(k).strip().lower()
-        if norm not in VK_MAP:
-            raise ToolInputError(f"Unsupported key name: {k!r}")
-        vks.append(VK_MAP[norm])
-    # Block system-wide shutdown/task-switch shortcuts so AI cannot leave whitelisted apps.
-    norm_set = {str(k).strip().lower() for k in keys}
-    if ("alt" in norm_set and "tab" in norm_set) or ("alt" in norm_set and "f4" in norm_set):
-        raise ToolInputError("Window-switching or force-close combos (Alt+Tab / Alt+F4) are blocked by policy.")
+    vks = validate_key_combo(keys)
 
     for vk in vks:
         _send_inputs([key_event_scancode(vk, key_up=False)])
@@ -989,6 +1363,24 @@ TARGET_PROPS: dict[str, Any] = {
     },
 }
 
+COORD_REF_PROPS: dict[str, Any] = {
+    "coord_space": {
+        "type": "string",
+        "enum": ["normalized", "client", "image", "zoom"],
+        "description": "Coordinate mode: 'normalized' (0..1, default), 'client' (window client px), 'image' (captured PNG px), or 'zoom' (zoom_hoi4_capture px when zoom_id is supplied).",
+    },
+    "capture_id": {
+        "type": "string",
+        "description": "Optional capture_id from capture_hoi4_window/wait_hoi4_screen; validates window handle/size hasn't gone stale and auto-fills image_width/image_height.",
+    },
+    "zoom_id": {
+        "type": "string",
+        "description": "Optional zoom_id from zoom_hoi4_capture; maps (x, y) in zoomed-image pixels precisely back to window client pixels.",
+    },
+    "image_width": {"type": "integer", "description": "Required when coord_space='image' without capture_id."},
+    "image_height": {"type": "integer", "description": "Required when coord_space='image' without capture_id."},
+}
+
 TOOLS: list[dict[str, Any]] = [
     make_tool(
         "list_hoi4_windows",
@@ -1000,7 +1392,7 @@ TOOLS: list[dict[str, Any]] = [
     make_tool(
         "capture_hoi4_window",
         "Capture a whitelisted HOI4 window screenshot",
-        "Capture only the client area of a verified HOI4, Paradox Launcher, or Steam window as PNG. Returns coordinate metadata, a saved temp PNG path, and an inline MCP image block.",
+        "Capture only the client area of a verified HOI4, Paradox Launcher, or Steam window as PNG. Returns a capture_id (for stale-window validation, zoom_hoi4_capture, and wait_hoi4_screen), coordinate metadata, a saved temp PNG path, and an inline MCP image block.",
         {
             **TARGET_PROPS,
             "max_width": {
@@ -1017,6 +1409,82 @@ TOOLS: list[dict[str, Any]] = [
         read_only=True,
     ),
     make_tool(
+        "zoom_hoi4_capture",
+        "Zoom a region of a HOI4 capture at native resolution",
+        "Crop a region from a cached native-resolution HOI4 capture (or take a fresh capture) so dense text, tooltips, or small buttons become crisp. Returns zoom_id, zoom_width, zoom_height, and an inline PNG; pass zoom_id to click/move/scroll/drag with pixel coordinates inside the zoomed image.",
+        {
+            **TARGET_PROPS,
+            "capture_id": {
+                "type": "string",
+                "description": "Optional capture_id to crop from (defaults to the latest cached capture for the target window, or captures fresh).",
+            },
+            "x1": {"type": "number", "description": "Top-left x of the crop box in coord_space."},
+            "y1": {"type": "number", "description": "Top-left y of the crop box in coord_space."},
+            "x2": {"type": "number", "description": "Bottom-right x of the crop box in coord_space."},
+            "y2": {"type": "number", "description": "Bottom-right y of the crop box in coord_space."},
+            "coord_space": {
+                "type": "string",
+                "enum": ["normalized", "client", "image"],
+                "description": "Coordinate mode for x1,y1,x2,y2 (default: 'normalized').",
+            },
+            "image_width": {"type": "integer"},
+            "image_height": {"type": "integer"},
+            "pad_ratio": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 0.5,
+                "description": "Extra padding fraction around the crop box (default: 0.15).",
+            },
+            "max_width": {
+                "type": "integer",
+                "minimum": 120,
+                "maximum": 2048,
+                "description": "Max returned PNG width; smaller crops remain 1:1 native pixels (default: 1024).",
+            },
+            "return_inline_image": {"type": "boolean", "description": "Include inline PNG block (default: true)."},
+        },
+        required=["x1", "y1", "x2", "y2"],
+        read_only=True,
+    ),
+    make_tool(
+        "wait_hoi4_screen",
+        "Wait for a HOI4 window to settle or change",
+        "Wait for animations, popups, loading screens, or countdowns without sending redundant screenshots. In 'settle' mode, waits wait_ms and returns a fresh PNG only if pixels changed since the baseline capture. In 'until_change' mode, polls until pixels change or wait_ms expires.",
+        {
+            **TARGET_PROPS,
+            "capture_id": {
+                "type": "string",
+                "description": "Optional baseline capture_id to compare against (defaults to the latest capture for the window, or takes one immediately).",
+            },
+            "mode": {
+                "type": "string",
+                "enum": ["settle", "until_change"],
+                "description": "'settle' (wait once and check change, default) or 'until_change' (poll until changed or timeout).",
+            },
+            "wait_ms": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 30000,
+                "description": "Wait duration / timeout in ms (default: 1000 for settle, 5000 for until_change).",
+            },
+            "poll_ms": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 2000,
+                "description": "Polling interval in ms when mode='until_change' (default: 250).",
+            },
+            "min_change_ratio": {
+                "type": "number",
+                "minimum": 0.0001,
+                "maximum": 0.5,
+                "description": "Minimum fraction of sampled pixels that must change (default: 0.002).",
+            },
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
+            "return_inline_image": {"type": "boolean", "description": "Return inline PNG when changed (default: true)."},
+        },
+        read_only=True,
+    ),
+    make_tool(
         "focus_hoi4_window",
         "Focus a whitelisted HOI4 window",
         "Restore (if minimized) and bring a verified HOI4, Paradox Launcher, or Steam window to the foreground.",
@@ -1024,26 +1492,38 @@ TOOLS: list[dict[str, Any]] = [
         read_only=False,
     ),
     make_tool(
-        "click_hoi4_window",
-        "Click inside a whitelisted HOI4 window",
-        "Click inside a verified HOI4, Paradox Launcher, or Steam window using window-relative coordinates. Supports normalized (0.0..1.0), client pixels, or captured-image pixels.",
+        "move_hoi4_cursor",
+        "Hover mouse cursor inside a whitelisted HOI4 window",
+        "Move the mouse pointer inside a verified HOI4/Launcher/Steam window without clicking—ideal for inspecting HOI4 tooltips, requirements, and character traits. Verifies the target point is not occluded and captures a screenshot by default.",
         {
             **TARGET_PROPS,
-            "x": {"type": "number", "description": "Horizontal coordinate in the selected coord_space."},
-            "y": {"type": "number", "description": "Vertical coordinate in the selected coord_space."},
-            "coord_space": {
-                "type": "string",
-                "enum": ["normalized", "client", "image"],
-                "description": "Coordinate mode: 'normalized' (0..1, default), 'client' (window client px), or 'image' (captured PNG px).",
-            },
-            "image_width": {"type": "integer", "description": "Required when coord_space='image'."},
-            "image_height": {"type": "integer", "description": "Required when coord_space='image'."},
+            "x": {"type": "number", "description": "Horizontal coordinate in the selected coord_space or zoom image."},
+            "y": {"type": "number", "description": "Vertical coordinate in the selected coord_space or zoom image."},
+            **COORD_REF_PROPS,
+            "auto_focus": {"type": "boolean", "description": "Focus the target window before hovering (default: true)."},
+            "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "Pause after hover so tooltips render (default: 350)."},
+            "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after hovering (default: true)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
+        },
+        required=["x", "y"],
+        read_only=False,
+    ),
+    make_tool(
+        "click_hoi4_window",
+        "Click inside a whitelisted HOI4 window",
+        "Click inside a verified HOI4, Paradox Launcher, or Steam window using window-relative or zoom_id coordinates. Supports single/double/triple click, stale capture_id/zoom_id verification, and pre-click occlusion checks.",
+        {
+            **TARGET_PROPS,
+            "x": {"type": "number", "description": "Horizontal coordinate in the selected coord_space or zoom image."},
+            "y": {"type": "number", "description": "Vertical coordinate in the selected coord_space or zoom image."},
+            **COORD_REF_PROPS,
             "button": {"type": "string", "enum": ["left", "right", "middle"], "description": "Mouse button (default: 'left')."},
-            "clicks": {"type": "integer", "minimum": 1, "maximum": 2, "description": "Click count 1 or 2 (default: 1)."},
+            "clicks": {"type": "integer", "minimum": 1, "maximum": 3, "description": "Click count 1, 2, or 3 (default: 1)."},
             "hold_ms": {"type": "integer", "minimum": 15, "maximum": 500, "description": "Button hold duration in ms (default: 40)."},
             "auto_focus": {"type": "boolean", "description": "Focus the target window before clicking (default: true)."},
             "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "Pause after click in ms (default: 200)."},
             "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after the click (default: false)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
         },
         required=["x", "y"],
         read_only=False,
@@ -1051,44 +1531,63 @@ TOOLS: list[dict[str, Any]] = [
     make_tool(
         "drag_hoi4_window",
         "Drag inside a whitelisted HOI4 window",
-        "Press, smoothly drag, and release inside a verified HOI4/Launcher/Steam window (useful for map panning, sliders, or movable windows).",
+        "Press, smoothly drag along a line (start_x/start_y -> end_x/end_y) or multi-point path (2..32 points), and release inside a verified HOI4/Launcher/Steam window (useful for map panning, battleplans, sliders, or movable panels).",
         {
             **TARGET_PROPS,
             "start_x": {"type": "number"},
             "start_y": {"type": "number"},
             "end_x": {"type": "number"},
             "end_y": {"type": "number"},
-            "coord_space": {"type": "string", "enum": ["normalized", "client", "image"]},
-            "image_width": {"type": "integer"},
-            "image_height": {"type": "integer"},
+            "path": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 32,
+                "items": {
+                    "type": "object",
+                    "properties": {"x": {"type": "number"}, "y": {"type": "number"}},
+                    "required": ["x", "y"],
+                    "additionalProperties": False,
+                },
+                "description": "Optional multi-point drag path [{x, y}, ...] replacing start_x/start_y/end_x/end_y.",
+            },
+            **COORD_REF_PROPS,
             "button": {"type": "string", "enum": ["left", "right", "middle"]},
-            "steps": {"type": "integer", "minimum": 2, "maximum": 40, "description": "Interpolation steps (default: 12)."},
+            "steps": {"type": "integer", "minimum": 2, "maximum": 40, "description": "Interpolation steps per segment (default: 12)."},
             "auto_focus": {"type": "boolean"},
+            "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "Pause after drag in ms (default: 150)."},
+            "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after dragging (default: false)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
         },
-        required=["start_x", "start_y", "end_x", "end_y"],
         read_only=False,
     ),
     make_tool(
         "scroll_hoi4_window",
         "Scroll mouse wheel inside a whitelisted HOI4 window",
-        "Move to a point inside a verified HOI4/Launcher/Steam window and scroll the mouse wheel (positive = scroll up / zoom in, negative = scroll down / zoom out).",
+        "Move to a point inside a verified HOI4/Launcher/Steam window and scroll vertically or horizontally. Accepts signed notches (+ up / - down), horizontal_notches (+ right / - left), or direction ('up'/'down'/'left'/'right') + amount.",
         {
             **TARGET_PROPS,
-            "x": {"type": "number", "description": "Target x coordinate (default: 0.5 normalized)."},
-            "y": {"type": "number", "description": "Target y coordinate (default: 0.5 normalized)."},
-            "coord_space": {"type": "string", "enum": ["normalized", "client", "image"]},
-            "image_width": {"type": "integer"},
-            "image_height": {"type": "integer"},
-            "notches": {"type": "integer", "minimum": -20, "maximum": 20, "description": "Wheel notches (+ up / - down)."},
+            "x": {"type": "number", "description": "Target x coordinate (default: 0.5 normalized, or zoom center when zoom_id is given)."},
+            "y": {"type": "number", "description": "Target y coordinate (default: 0.5 normalized, or zoom center when zoom_id is given)."},
+            **COORD_REF_PROPS,
+            "notches": {"type": "integer", "minimum": -20, "maximum": 20, "description": "Vertical wheel notches (+ up / - down)."},
+            "horizontal_notches": {"type": "integer", "minimum": -20, "maximum": 20, "description": "Horizontal wheel notches (+ right / - left)."},
+            "direction": {
+                "type": "string",
+                "enum": ["up", "down", "left", "right"],
+                "description": "Optional directional shorthand paired with amount (alternative to notches/horizontal_notches).",
+            },
+            "amount": {"type": "integer", "minimum": 1, "maximum": 20, "description": "Wheel ticks for direction (default: 3)."},
             "auto_focus": {"type": "boolean"},
+            "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "Pause after scrolling in ms (default: 150)."},
+            "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after scrolling (default: false)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
         },
-        required=["notches"],
         read_only=False,
     ),
     make_tool(
         "send_hoi4_keys",
-        "Send hardware-scancode key or combo to a whitelisted window",
-        "Send a DirectX-compatible hardware-scancode key press or shortcut (e.g. ['space'], ['esc'], ['tilde'], ['ctrl', 's']) to a verified HOI4/Launcher/Steam window.",
+        "Send hardware-scancode key or chord to a whitelisted window",
+        "Send DirectX-compatible hardware-scancode keys, chords, or short sequences (e.g. keys=['ctrl', 's'] or key_chord='ctrl+s' or key_chord='esc space'; supports numpad/kp_0..9). System-escaping combos (Win/Meta, Alt+Tab, Alt+F4, Ctrl+Alt+Del, Ctrl+Shift+Esc) are blocked.",
         {
             **TARGET_PROPS,
             "keys": {
@@ -1096,25 +1595,35 @@ TOOLS: list[dict[str, Any]] = [
                 "items": {"type": "string"},
                 "minItems": 1,
                 "maxItems": 4,
-                "description": "Key names pressed together, e.g. ['space'], ['esc'], ['tilde'], ['f1'].",
+                "description": "Key names pressed together, e.g. ['space'], ['esc'], ['tilde'], ['f1'], ['kp_add'].",
+            },
+            "key_chord": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "Alternative string chord/sequence, e.g. 'ctrl+s', 'kp_add', or 'esc space' (up to 8 presses).",
             },
             "hold_ms": {"type": "integer", "minimum": 20, "maximum": 500},
             "auto_focus": {"type": "boolean"},
             "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000},
+            "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after key input (default: false)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
         },
-        required=["keys"],
         read_only=False,
     ),
     make_tool(
         "type_hoi4_text",
         "Type text into a whitelisted HOI4 window",
-        "Type a short string (up to 500 chars) into a verified HOI4/Launcher/Steam window using DirectX-compatible keystrokes.",
+        "Type a short string (up to 500 chars) into a verified HOI4/Launcher/Steam window using IME-safe Unicode keystroke injection.",
         {
             **TARGET_PROPS,
             "text": {"type": "string", "minLength": 1, "maxLength": 500},
             "press_enter": {"type": "boolean", "description": "Press Enter after typing (default: false)."},
             "interval_ms": {"type": "integer", "minimum": 5, "maximum": 150},
             "auto_focus": {"type": "boolean"},
+            "wait_after_ms": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "Pause after typing in ms (default: 120)."},
+            "capture_after": {"type": "boolean", "description": "Capture and return a screenshot after typing (default: false)."},
+            "max_width": {"type": "integer", "minimum": 320, "maximum": 3840},
         },
         required=["text"],
         read_only=False,
@@ -1187,15 +1696,34 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def _capture_payload(hwnd: int, max_width: int = 1280, return_inline: bool = True) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _capture_payload(
+    hwnd: int,
+    max_width: int = 1280,
+    return_inline: bool = True,
+    pre_captured: tuple[bytes, int, int, str] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     info = describe_window(hwnd)
     if info is None:
         raise ToolInputError("Target window is not visible or whitelisted.")
-    rgb, cw, ch, method = capture_window_rgb(hwnd)
+    if pre_captured is not None:
+        rgb, cw, ch, method = pre_captured
+    else:
+        rgb, cw, ch, method = capture_window_rgb(hwnd)
     scaled_rgb, iw, ih = downsample_rgb(rgb, cw, ch, max_width)
     png_bytes = encode_png_rgb(scaled_rgb, iw, ih)
     saved_path = save_capture_png(png_bytes, info["process_name"])
+    capture_id = cache_capture(
+        hwnd=info["hwnd"],
+        pid=info["pid"],
+        process_name=info["process_name"],
+        client_w=cw,
+        client_h=ch,
+        image_w=iw,
+        image_h=ih,
+        native_rgb=rgb,
+    )
     meta = {
+        "capture_id": capture_id,
         "hwnd": info["hwnd"],
         "process_name": info["process_name"],
         "title": info["title"],
@@ -1206,7 +1734,10 @@ def _capture_payload(hwnd: int, max_width: int = 1280, return_inline: bool = Tru
         "image_height": ih,
         "png_bytes": len(png_bytes),
         "saved_path": saved_path,
-        "note": "Prefer normalized coordinates (0.0..1.0) or coord_space='image' with image_width/image_height when clicking.",
+        "note": (
+            "Pass capture_id for stale-window checks (and automatic image_width/image_height), "
+            "or call zoom_hoi4_capture on small/dense UI regions to get a native-resolution zoom_id."
+        ),
     }
     extra_blocks: list[dict[str, Any]] = []
     if return_inline:
@@ -1218,6 +1749,194 @@ def _capture_payload(hwnd: int, max_width: int = 1280, return_inline: bool = Tru
             }
         )
     return meta, extra_blocks
+
+
+def _resolve_zoom_source_capture(args: dict[str, Any]) -> dict[str, Any]:
+    """Return a cached native capture for zoom_hoi4_capture (capturing fresh if needed)."""
+    raw_cid = args.get("capture_id")
+    if raw_cid:
+        cap = _CAPTURE_CACHE.get(str(raw_cid))
+        if cap is None:
+            raise ToolInputError(
+                f"Unknown or expired capture_id '{raw_cid}'. Call capture_hoi4_window first."
+            )
+        if args.get("hwnd") is not None and int(args["hwnd"]) != cap["hwnd"]:
+            raise ToolInputError(
+                f"capture_id '{raw_cid}' belongs to hwnd={cap['hwnd']}, not hwnd={args['hwnd']}."
+            )
+        return cap
+
+    info = resolve_target_window(args)
+    latest_id = _LAST_CAPTURE_BY_HWND.get(info["hwnd"])
+    if latest_id and latest_id in _CAPTURE_CACHE:
+        cap = _CAPTURE_CACHE[latest_id]
+        if cap["client_width"] == info["client_width"] and cap["client_height"] == info["client_height"]:
+            return cap
+
+    meta, _ = _capture_payload(info["hwnd"], max_width=1280, return_inline=False)
+    return _CAPTURE_CACHE[meta["capture_id"]]
+
+
+def handle_zoom_capture(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    cap = _resolve_zoom_source_capture(args)
+    cw, ch = cap["client_width"], cap["client_height"]
+    coord_space = str(args.get("coord_space") or "normalized")
+    image_w = args.get("image_width") if args.get("image_width") is not None else cap["image_width"]
+    image_h = args.get("image_height") if args.get("image_height") is not None else cap["image_height"]
+    px1, py1 = validate_client_coords(float(args["x1"]), float(args["y1"]), cw, ch, coord_space, image_w, image_h)
+    px2, py2 = validate_client_coords(float(args["x2"]), float(args["y2"]), cw, ch, coord_space, image_w, image_h)
+    pad_ratio = _opt_float(args, "pad_ratio", 0.15)
+    crop_x, crop_y, crop_w, crop_h = compute_crop_rect(px1, py1, px2, py2, cw, ch, pad_ratio=pad_ratio)
+    cropped_rgb = crop_rgb(cap["native_rgb"], cw, ch, crop_x, crop_y, crop_w, crop_h)
+    max_width = _opt_int(args, "max_width", 1024)
+    scaled_rgb, zw, zh = downsample_rgb(cropped_rgb, crop_w, crop_h, max_width)
+    png_bytes = encode_png_rgb(scaled_rgb, zw, zh)
+    saved_path = save_capture_png(png_bytes, f"zoom_{cap['process_name']}")
+    zoom_id = cache_zoom(
+        capture_id=cap["capture_id"],
+        hwnd=cap["hwnd"],
+        client_w=cw,
+        client_h=ch,
+        crop_x=crop_x,
+        crop_y=crop_y,
+        crop_w=crop_w,
+        crop_h=crop_h,
+        zoom_w=zw,
+        zoom_h=zh,
+    )
+    meta = {
+        "zoom_id": zoom_id,
+        "capture_id": cap["capture_id"],
+        "hwnd": cap["hwnd"],
+        "process_name": cap["process_name"],
+        "client_width": cw,
+        "client_height": ch,
+        "client_rect": {"x": crop_x, "y": crop_y, "width": crop_w, "height": crop_h},
+        "zoom_width": zw,
+        "zoom_height": zh,
+        "png_bytes": len(png_bytes),
+        "saved_path": saved_path,
+        "note": (
+            f"Pass zoom_id='{zoom_id}' with (x, y) in [0..{zw - 1}, 0..{zh - 1}] to "
+            "click_hoi4_window, move_hoi4_cursor, scroll_hoi4_window, or drag_hoi4_window."
+        ),
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "return_inline_image", True):
+        extra.append(
+            {
+                "type": "image",
+                "data": base64.b64encode(png_bytes).decode("ascii"),
+                "mimeType": "image/png",
+            }
+        )
+    return meta, extra
+
+
+def handle_wait_screen(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    info = resolve_target_window(args)
+    hwnd = info["hwnd"]
+    mode = str(args.get("mode") or "settle").strip().lower()
+    if mode not in {"settle", "until_change"}:
+        raise ToolInputError("mode must be 'settle' or 'until_change'.")
+    default_wait = 1000 if mode == "settle" else 5000
+    wait_ms = max(100, min(30000, _opt_int(args, "wait_ms", default_wait)))
+    poll_ms = max(100, min(2000, _opt_int(args, "poll_ms", 250)))
+    min_change_ratio = max(0.0001, min(0.5, _opt_float(args, "min_change_ratio", 0.002)))
+    max_width = _opt_int(args, "max_width", 1280)
+    return_inline = _opt_bool(args, "return_inline_image", True)
+
+    baseline: dict[str, Any] | None = None
+    raw_cid = args.get("capture_id")
+    if raw_cid:
+        baseline = _CAPTURE_CACHE.get(str(raw_cid))
+        if baseline is None:
+            raise ToolInputError(f"Unknown or expired capture_id '{raw_cid}'.")
+        if baseline["hwnd"] != hwnd:
+            raise ToolInputError(f"capture_id '{raw_cid}' belongs to hwnd={baseline['hwnd']}, not hwnd={hwnd}.")
+    else:
+        latest_id = _LAST_CAPTURE_BY_HWND.get(hwnd)
+        if latest_id and latest_id in _CAPTURE_CACHE:
+            baseline = _CAPTURE_CACHE[latest_id]
+        else:
+            meta, _ = _capture_payload(hwnd, max_width=max_width, return_inline=False)
+            baseline = _CAPTURE_CACHE[meta["capture_id"]]
+
+    start_t = time.monotonic()
+    last_diff: dict[str, Any] = {"dimensions_changed": False, "mean_abs_diff": 0.0, "changed_pixel_ratio": 0.0}
+    changed = False
+    latest_frame: tuple[bytes, int, int, str] | None = None
+
+    if mode == "settle":
+        time.sleep(wait_ms / 1000.0)
+        latest_frame = capture_window_rgb(hwnd)
+        rgb, cw, ch, _ = latest_frame
+        last_diff = rgb_frame_diff(
+            baseline["native_rgb"], baseline["client_width"], baseline["client_height"], rgb, cw, ch
+        )
+        changed = bool(last_diff["dimensions_changed"] or last_diff["changed_pixel_ratio"] >= min_change_ratio)
+    else:
+        deadline = start_t + (wait_ms / 1000.0)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(poll_ms / 1000.0, remaining))
+            latest_frame = capture_window_rgb(hwnd)
+            rgb, cw, ch, _ = latest_frame
+            last_diff = rgb_frame_diff(
+                baseline["native_rgb"], baseline["client_width"], baseline["client_height"], rgb, cw, ch
+            )
+            if last_diff["dimensions_changed"] or last_diff["changed_pixel_ratio"] >= min_change_ratio:
+                changed = True
+                break
+
+    elapsed_ms = int(round((time.monotonic() - start_t) * 1000))
+    payload: dict[str, Any] = {
+        "hwnd": hwnd,
+        "mode": mode,
+        "changed": changed,
+        "timed_out": (mode == "until_change" and not changed),
+        "elapsed_ms": elapsed_ms,
+        "baseline_capture_id": baseline["capture_id"],
+        "diff": last_diff,
+    }
+    extra: list[dict[str, Any]] = []
+    if changed and latest_frame is not None:
+        cap_meta, extra = _capture_payload(
+            hwnd, max_width=max_width, return_inline=return_inline, pre_captured=latest_frame
+        )
+        payload["capture"] = cap_meta
+    else:
+        payload["note"] = "Screen unchanged since baseline capture; previous screenshot still stands."
+    return payload, extra
+
+
+def handle_move_cursor(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    check_failsafe()
+    info = resolve_target_window(args)
+    info = ensure_foreground(info["hwnd"], auto_focus=_opt_bool(args, "auto_focus", True))
+    cx, cy = resolve_action_coords(args, info, float(args["x"]), float(args["y"]))
+    sx = info["client_screen_origin"]["x"] + cx
+    sy = info["client_screen_origin"]["y"] + cy
+    verify_point_not_occluded(sx, sy, info["hwnd"], info["pid"])
+    move_mouse_screen(sx, sy)
+    wait_ms = _opt_int(args, "wait_after_ms", 350)
+    if wait_ms > 0:
+        time.sleep(min(5.0, wait_ms / 1000.0))
+
+    payload: dict[str, Any] = {
+        "moved": True,
+        "hwnd": info["hwnd"],
+        "process_name": info["process_name"],
+        "client_xy": {"x": cx, "y": cy},
+        "screen_xy": {"x": sx, "y": sy},
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "capture_after", True):
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
+        payload["capture"] = cap_meta
+    return payload, extra
 
 
 def get_current_desktop_name() -> str | None:
@@ -1269,20 +1988,14 @@ def handle_click_window(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict
     info = resolve_target_window(args)
     auto_focus = _opt_bool(args, "auto_focus", True)
     info = ensure_foreground(info["hwnd"], auto_focus=auto_focus)
-    coord_space = str(args.get("coord_space") or "normalized")
-    cx, cy = validate_client_coords(
-        float(args["x"]),
-        float(args["y"]),
-        info["client_width"],
-        info["client_height"],
-        coord_space,
-        args.get("image_width"),
-        args.get("image_height"),
-    )
+    cx, cy = resolve_action_coords(args, info, float(args["x"]), float(args["y"]))
     sx = info["client_screen_origin"]["x"] + cx
     sy = info["client_screen_origin"]["y"] + cy
+    verify_point_not_occluded(sx, sy, info["hwnd"], info["pid"])
     button = str(args.get("button") or "left")
     clicks = _opt_int(args, "clicks", 1)
+    if not 1 <= clicks <= 3:
+        raise ToolInputError("clicks must be 1, 2, or 3.")
     hold_ms = _opt_int(args, "hold_ms", 40)
     click_screen(sx, sy, button=button, clicks=clicks, hold_ms=hold_ms)
     wait_ms = _opt_int(args, "wait_after_ms", 200)
@@ -1300,7 +2013,7 @@ def handle_click_window(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict
     }
     extra: list[dict[str, Any]] = []
     if _opt_bool(args, "capture_after", False):
-        cap_meta, extra = _capture_payload(info["hwnd"])
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
         payload["capture"] = cap_meta
     return payload, extra
 
@@ -1309,26 +2022,26 @@ def handle_drag_window(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[
     check_failsafe()
     info = resolve_target_window(args)
     info = ensure_foreground(info["hwnd"], auto_focus=_opt_bool(args, "auto_focus", True))
-    coord_space = str(args.get("coord_space") or "normalized")
-    x1, y1 = validate_client_coords(
-        float(args["start_x"]),
-        float(args["start_y"]),
-        info["client_width"],
-        info["client_height"],
-        coord_space,
-        args.get("image_width"),
-        args.get("image_height"),
-    )
-    x2, y2 = validate_client_coords(
-        float(args["end_x"]),
-        float(args["end_y"]),
-        info["client_width"],
-        info["client_height"],
-        coord_space,
-        args.get("image_width"),
-        args.get("image_height"),
-    )
+
+    raw_path = args.get("path")
+    waypoints: list[tuple[int, int]] = []
+    if raw_path is not None:
+        if not isinstance(raw_path, list) or not (2 <= len(raw_path) <= 32):
+            raise ToolInputError("path must be an array of 2 to 32 {x, y} points.")
+        for pt in raw_path:
+            if not isinstance(pt, dict) or "x" not in pt or "y" not in pt:
+                raise ToolInputError("Each point in path must be an object with numeric x and y.")
+            waypoints.append(resolve_action_coords(args, info, float(pt["x"]), float(pt["y"])))
+    else:
+        for req_key in ("start_x", "start_y", "end_x", "end_y"):
+            if args.get(req_key) is None:
+                raise ToolInputError("Provide either path=[{x,y}, ...] or start_x, start_y, end_x, end_y.")
+        waypoints.append(resolve_action_coords(args, info, float(args["start_x"]), float(args["start_y"])))
+        waypoints.append(resolve_action_coords(args, info, float(args["end_x"]), float(args["end_y"])))
+
     ox, oy = info["client_screen_origin"]["x"], info["client_screen_origin"]["y"]
+    verify_point_not_occluded(ox + waypoints[0][0], oy + waypoints[0][1], info["hwnd"], info["pid"])
+
     button = str(args.get("button") or "left")
     down_up = {
         "left": (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
@@ -1338,71 +2051,153 @@ def handle_drag_window(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[
     if button not in down_up:
         raise ToolInputError("button must be 'left', 'right', or 'middle'.")
     down_flag, up_flag = down_up[button]
-    steps = max(2, min(40, _opt_int(args, "steps", 12)))
-    move_mouse_screen(ox + x1, oy + y1)
+    seg_count = len(waypoints) - 1
+    steps_per_seg = max(2, min(40, _opt_int(args, "steps", 12)))
+    if steps_per_seg * seg_count > 120:
+        steps_per_seg = max(2, 120 // seg_count)
+
+    move_mouse_screen(ox + waypoints[0][0], oy + waypoints[0][1])
     time.sleep(0.03)
     _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(dwFlags=down_flag))])
     try:
-        for i in range(1, steps + 1):
-            check_failsafe()
-            tx = ox + int(round(x1 + (x2 - x1) * i / steps))
-            ty = oy + int(round(y1 + (y2 - y1) * i / steps))
-            move_mouse_screen(tx, ty)
-            time.sleep(0.015)
+        for seg_idx in range(seg_count):
+            sx1, sy1 = waypoints[seg_idx]
+            sx2, sy2 = waypoints[seg_idx + 1]
+            for i in range(1, steps_per_seg + 1):
+                check_failsafe()
+                tx = ox + int(round(sx1 + (sx2 - sx1) * i / steps_per_seg))
+                ty = oy + int(round(sy1 + (sy2 - sy1) * i / steps_per_seg))
+                move_mouse_screen(tx, ty)
+                time.sleep(0.015)
     finally:
         _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(dwFlags=up_flag))])
-    return {
+
+    wait_ms = _opt_int(args, "wait_after_ms", 150)
+    if wait_ms > 0:
+        time.sleep(min(5.0, wait_ms / 1000.0))
+
+    payload: dict[str, Any] = {
         "dragged": True,
         "hwnd": info["hwnd"],
-        "start_client": {"x": x1, "y": y1},
-        "end_client": {"x": x2, "y": y2},
+        "start_client": {"x": waypoints[0][0], "y": waypoints[0][1]},
+        "end_client": {"x": waypoints[-1][0], "y": waypoints[-1][1]},
+        "waypoints": len(waypoints),
         "button": button,
-    }, []
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "capture_after", False):
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
+        payload["capture"] = cap_meta
+    return payload, extra
 
 
 def handle_scroll_window(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     check_failsafe()
     info = resolve_target_window(args)
     info = ensure_foreground(info["hwnd"], auto_focus=_opt_bool(args, "auto_focus", True))
-    coord_space = str(args.get("coord_space") or "normalized")
-    cx, cy = validate_client_coords(
-        _opt_float(args, "x", 0.5),
-        _opt_float(args, "y", 0.5),
-        info["client_width"],
-        info["client_height"],
-        coord_space,
-        args.get("image_width"),
-        args.get("image_height"),
-    )
-    notches = int(args["notches"])
-    if notches == 0 or abs(notches) > 20:
-        raise ToolInputError("notches must be non-zero and within [-20, 20].")
+
+    default_x = 0.5
+    default_y = 0.5
+    if args.get("zoom_id") and str(args["zoom_id"]) in _ZOOM_CACHE:
+        z = _ZOOM_CACHE[str(args["zoom_id"])]
+        default_x = z["zoom_width"] / 2.0
+        default_y = z["zoom_height"] / 2.0
+    cx, cy = resolve_action_coords(args, info, _opt_float(args, "x", default_x), _opt_float(args, "y", default_y))
+
+    v_notches = _opt_int(args, "notches", 0)
+    h_notches = _opt_int(args, "horizontal_notches", 0)
+    direction = args.get("direction")
+    if direction is not None:
+        dir_norm = str(direction).strip().lower()
+        amt = _opt_int(args, "amount", 3)
+        if not 1 <= amt <= 20:
+            raise ToolInputError("amount must be within [1, 20].")
+        if dir_norm == "up":
+            v_notches = amt
+        elif dir_norm == "down":
+            v_notches = -amt
+        elif dir_norm == "right":
+            h_notches = amt
+        elif dir_norm == "left":
+            h_notches = -amt
+        else:
+            raise ToolInputError("direction must be one of: 'up', 'down', 'left', 'right'.")
+
+    if v_notches == 0 and h_notches == 0:
+        raise ToolInputError("Provide non-zero notches, horizontal_notches, or direction.")
+    if abs(v_notches) > 20 or abs(h_notches) > 20:
+        raise ToolInputError("notches and horizontal_notches must be within [-20, 20].")
+
     sx = info["client_screen_origin"]["x"] + cx
     sy = info["client_screen_origin"]["y"] + cy
+    verify_point_not_occluded(sx, sy, info["hwnd"], info["pid"])
     move_mouse_screen(sx, sy)
     time.sleep(0.03)
-    delta = (notches * 120) & 0xFFFFFFFF
-    _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(mouseData=delta, dwFlags=MOUSEEVENTF_WHEEL))])
-    return {
+    if v_notches != 0:
+        delta_v = (v_notches * 120) & 0xFFFFFFFF
+        _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(mouseData=delta_v, dwFlags=MOUSEEVENTF_WHEEL))])
+    if h_notches != 0:
+        delta_h = (h_notches * 120) & 0xFFFFFFFF
+        _send_inputs([INPUT(type=INPUT_MOUSE, mi=MOUSEINPUT(mouseData=delta_h, dwFlags=MOUSEEVENTF_HWHEEL))])
+
+    wait_ms = _opt_int(args, "wait_after_ms", 150)
+    if wait_ms > 0:
+        time.sleep(min(5.0, wait_ms / 1000.0))
+
+    payload: dict[str, Any] = {
         "scrolled": True,
         "hwnd": info["hwnd"],
         "client_xy": {"x": cx, "y": cy},
-        "notches": notches,
-    }, []
+        "notches": v_notches,
+        "horizontal_notches": h_notches,
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "capture_after", False):
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
+        payload["capture"] = cap_meta
+    return payload, extra
 
 
 def handle_send_keys(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     check_failsafe()
     info = resolve_target_window(args)
     info = ensure_foreground(info["hwnd"], auto_focus=_opt_bool(args, "auto_focus", True))
-    keys = args.get("keys")
-    if not isinstance(keys, list):
-        raise ToolInputError("keys must be an array of key names.")
-    send_key_combo(keys, hold_ms=_opt_int(args, "hold_ms", 40))
+
+    chords: list[list[str]] = []
+    if args.get("key_chord") is not None:
+        chords = parse_key_chord(str(args["key_chord"]))
+    elif args.get("keys") is not None:
+        keys = args.get("keys")
+        if not isinstance(keys, list):
+            raise ToolInputError("keys must be an array of key names.")
+        chords = [keys]
+    else:
+        raise ToolInputError("Provide either keys=[...] or key_chord='...'.")
+
+    # Validate every chord up front before sending any input.
+    for chord in chords:
+        validate_key_combo(chord)
+
+    hold_ms = _opt_int(args, "hold_ms", 40)
+    for idx, chord in enumerate(chords):
+        send_key_combo(chord, hold_ms=hold_ms)
+        if idx + 1 < len(chords):
+            time.sleep(0.05)
+
     wait_ms = _opt_int(args, "wait_after_ms", 120)
     if wait_ms > 0:
         time.sleep(min(5.0, wait_ms / 1000.0))
-    return {"sent_keys": keys, "hwnd": info["hwnd"], "process_name": info["process_name"]}, []
+
+    payload: dict[str, Any] = {
+        "sent_keys": chords[0] if len(chords) == 1 else chords,
+        "hwnd": info["hwnd"],
+        "process_name": info["process_name"],
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "capture_after", False):
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
+        payload["capture"] = cap_meta
+    return payload, extra
 
 
 def handle_type_text(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -1415,12 +2210,21 @@ def handle_type_text(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[st
     if press_enter:
         time.sleep(0.04)
         send_key_combo(["enter"], hold_ms=35)
-    return {
+    wait_ms = _opt_int(args, "wait_after_ms", 120)
+    if wait_ms > 0:
+        time.sleep(min(5.0, wait_ms / 1000.0))
+
+    payload: dict[str, Any] = {
         "typed_chars": len(text),
         "pressed_enter": press_enter,
         "hwnd": info["hwnd"],
         "process_name": info["process_name"],
-    }, []
+    }
+    extra: list[dict[str, Any]] = []
+    if _opt_bool(args, "capture_after", False):
+        cap_meta, extra = _capture_payload(info["hwnd"], max_width=_opt_int(args, "max_width", 1280))
+        payload["capture"] = cap_meta
+    return payload, extra
 
 
 def handle_lookup_console_commands(args: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -1509,7 +2313,10 @@ def handle_launch_hoi4_steam(args: dict[str, Any]) -> tuple[dict[str, Any], list
 TOOL_HANDLERS = {
     "list_hoi4_windows": handle_list_windows,
     "capture_hoi4_window": handle_capture_window,
+    "zoom_hoi4_capture": handle_zoom_capture,
+    "wait_hoi4_screen": handle_wait_screen,
     "focus_hoi4_window": handle_focus_window,
+    "move_hoi4_cursor": handle_move_cursor,
     "click_hoi4_window": handle_click_window,
     "drag_hoi4_window": handle_drag_window,
     "scroll_hoi4_window": handle_scroll_window,
