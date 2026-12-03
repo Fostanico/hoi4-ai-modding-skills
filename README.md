@@ -15,8 +15,16 @@
 该指南面向人类读者按需取阅，技能默认只保留交付入口，避免在常规编码时白白占满上下文。
 
 仓库同时内置两款**完全物理分离**的零依赖本地 MCP 服务器：
-- **只读取证助手 `hoi4_local`**（随 Codex Plugin 一同打包）：负责本机探测 HOI4 安装、跨文件追踪标识符、轻量校验 Git 变更、读取日志与检查媒体元数据，全程只读、不联网、零改动风险。详见 [本地插件与 MCP 助手](docs/LOCAL_MCP_PLUGIN.md)。
-- **可选实机测试助手 `hoi4_desktop`**（默认关闭、按需启用）：面向没有内置桌面 Computer Use 的客户端（如 Google Antigravity、Cursor、Claude Code、Gemini CLI），通过硬编码进程白名单安全地截取和操作 HOI4、Paradox Launcher 与 Steam 窗口。详见 [可选本地桌面控制 MCP 配置指南](docs/DESKTOP_MCP_SETUP.md)。
+- **只读取证助手 `hoi4_local`**（6 项只读工具，随 Codex Plugin 与 npm 包一同分发）：负责本机探测 HOI4 安装、跨文件追踪标识符、轻量校验 Git 变更、读取日志、检查媒体元数据，以及 458 条 1.20 控制台命令实时查表，全程只读、不联网、零改动风险。详见 [本地插件与 MCP 助手](docs/LOCAL_MCP_PLUGIN.md)。
+- **可选实机测试助手 `hoi4_desktop`**（14 项工具，默认关闭、按需启用）：面向没有内置桌面 Computer Use 的客户端（如 Google Antigravity、Cursor、Claude Code、Gemini CLI），通过硬编码进程白名单安全地截取和操作 HOI4、Paradox Launcher 与 Steam 窗口，支持原生高清局部放大、悬停看 Tooltip 与帧差分省流等待。详见 [可选本地桌面控制 MCP 配置指南](docs/DESKTOP_MCP_SETUP.md)。
+
+## 实战进化来源：不只是纸上谈兵
+
+这套 Skills 并非拍脑袋写出来的“空头教程”，而是在长期维护和迭代实战 Mod **[《柚子社将领包》（Yuzusoft Generals Pack）](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)**（开源仓库：[Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）的真实开发过程中不断踩坑、打磨并沉淀下来的：
+
+- **复杂大型系统实战**：涵盖数十位多作品角色的将领/顾问/领导人/研究院科学家、独立 MIO 军工体系、好感度与结婚超事件链、开局与强度自定义 GUI、柚子币财政与债券系统、动态界面与着色器，以及简中/英/日多语言维护。
+- **跨大型魔改兼容验证**：在原版与千禧黎明（Millennium Dawn）、KR/KX、TNO、TFR、R56 等 20+ 大型 Mod 的兼容分支、旧存档安全演进与 HOI4 1.20 实机验收中持续锤炼。
+- **规则全部来自真实痛点**：无论是“先读玩家文案再改代码”“禁用 `key:0` 避免混缩进”“加载图必须 DDS”“区分 `eval_effect` 与 `effect`”，还是 Mod Doctor 与实机白名单测试工具，每一条都对应实际修过的 Bug——欢迎订阅体验或直接翻看源码，眼见为实！
 
 ## 三套 Skills 如何分工
 
@@ -30,6 +38,40 @@
 
 ## 快速安装
 
+### npm / npx 一行安装与启动（推荐，跨平台）
+
+装有 Node.js 18+ 即可通过 npm 包 `hoi4-ai-modding-skills` 一行部署三套 Skills 或直接拉起两台 MCP 服务器（MCP 运行需本机 Python 3.10+）：
+
+```bash
+# 安装全部三套 Skills 到当前 Mod 项目（.agents/skills/）
+npx -y hoi4-ai-modding-skills install
+
+# 指定客户端或全局安装（支持 agents | cursor | claude | gemini | all）
+npx -y hoi4-ai-modding-skills install --target cursor --global
+
+# 直接离线查询 HOI4 1.20 全部 458 条控制台命令
+npx -y hoi4-ai-modding-skills console eval_effect
+
+# 打印本机环境自检与 MCP 客户端配置片段
+npx -y hoi4-ai-modding-skills doctor
+npx -y hoi4-ai-modding-skills paths
+```
+
+在 Cursor / Claude Code / Antigravity / Gemini CLI 的 MCP 配置中也可以免克隆直接挂载：
+
+```json
+{
+  "mcpServers": {
+    "hoi4_local": {
+      "command": "npx",
+      "args": ["-y", "hoi4-ai-modding-skills", "mcp"]
+    }
+  }
+}
+```
+
+*(需要 Windows 实机测试时，可将参数改为 `["-y", "hoi4-ai-modding-skills", "desktop-mcp"]` 按需开启。)*
+
 ### Codex：一键安装 Skills + 只读 MCP 插件
 
 在 Windows 上克隆或解压本仓库后，于仓库根目录执行：
@@ -38,7 +80,7 @@
 powershell -ExecutionPolicy Bypass -File .\scripts\install-codex-plugin.ps1
 ```
 
-脚本会将插件安装到当前用户的本地应用数据目录，并通过 Codex CLI 完成注册，全程不触碰游戏文件、不启动 Steam，也不上传任何本地数据。装完后**新建一个 Codex 任务**，三套 Skills 和五个只读本地工具就会立即就位；日后拉取仓库更新时，重跑同一条命令即可刷新。
+脚本会将插件安装到当前用户的本地应用数据目录，并通过 Codex CLI 完成注册，全程不触碰游戏文件、不启动 Steam，也不上传任何本地数据。装完后**新建一个 Codex 任务**，三套 Skills 和六个只读本地工具就会立即就位；日后拉取仓库更新时，重跑同一条命令即可刷新。
 
 环境要求：Windows、Python 3、Codex CLI（若装有 `ffprobe`，媒体工具还会顺带读取音视频流信息）。详情见 [本地插件与 MCP 助手](docs/LOCAL_MCP_PLUGIN.md)。
 

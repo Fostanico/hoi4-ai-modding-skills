@@ -1,0 +1,48 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Run npm pack/publish --dry-run without publishing
+        type: boolean
+        default: true
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run CLI, MCP, and skill validation
+        shell: pwsh
+        run: |
+          python scripts/validate-skills.py
+          python scripts/test-mcp-server.py
+          python scripts/test-desktop-mcp-server.py
+          node scripts/test-npm-cli.mjs
+
+      - name: Verify package contents
+        shell: pwsh
+        run: npm pack --dry-run
+
+      - name: Publish package to npm
+        if: ${{ github.event_name == 'release' || !inputs.dry_run }}
+        shell: pwsh
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public

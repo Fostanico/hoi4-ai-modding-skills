@@ -15,8 +15,16 @@
 人間の読者向けに用意した資料のため、各 Skill には案内ルールだけを置き、通常作業のコンテキストを圧迫しない構成にしています。
 
 本リポジトリには、役割を**物理的に分離**したゼロ依存のローカル MCP サーバーも 2 種類収録しています。
-- **読み取り専用の証拠収集サーバー `hoi4_local`**（Codex Plugin に同梱）：ローカルの HOI4 導入環境検出、識別子の参照追跡、Git 変更ファイルの軽量検証、ログ読み取り、メディアのメタデータ確認を行います。完全ローカル・読み取り専用で、API キーも不要です。詳しくは [ローカルプラグインと MCP ヘルパー](docs/LOCAL_MCP_PLUGIN_JA.md) をご覧ください。
-- **任意有効化の実機テストサーバー `hoi4_desktop`**（既定では無効）：Google Antigravity・Cursor・Claude Code・Gemini CLI などデスクトップ操作機能を持たないクライアント向けに、`hoi4.exe`・Paradox Launcher・Steam のみに限定した安全なスクリーンショット取得と入力操作を提供します。詳しくは [ローカルデスクトップ制御 MCP 設定ガイド](docs/DESKTOP_MCP_SETUP_JA.md) をご覧ください。
+- **読み取り専用の証拠収集サーバー `hoi4_local`（6 ツール）**（Codex Plugin・npm パッケージ同梱）：ローカルの HOI4 導入環境検出、識別子の参照追跡、Git 変更ファイルの軽量検証、ログ読み取り、メディアのメタデータ確認、HOI4 1.20 全 458 コンソールコマンド検索を行います。完全ローカル・読み取り専用で API キーも不要です。詳しくは [ローカルプラグインと MCP ヘルパー](docs/LOCAL_MCP_PLUGIN_JA.md) をご覧ください。
+- **任意有効化の実機テストサーバー `hoi4_desktop`（14 ツール）**（既定では無効）：Google Antigravity・Cursor・Claude Code・Gemini CLI などデスクトップ操作機能を持たないクライアント向けに、`hoi4.exe`・Paradox Launcher・Steam のみに限定した安全な撮影・操作（ネイティブ拡大・ホバー確認・差分待機対応）を提供します。詳しくは [ローカルデスクトップ制御 MCP 設定ガイド](docs/DESKTOP_MCP_SETUP_JA.md) をご覧ください。
+
+## 実戦の MOD 開発から生まれた進化
+
+本キットは机上の空論ではなく、実運用中の大型 MOD **[『ゆずソフト将軍パック（Yuzusoft Generals Pack / 柚子社将领包）』](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)**（公開リポジトリ：[Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）を継続保守・拡張する現場で磨き上げられてきました。
+
+- **実規模の複合システム**：多数の将軍・顧問・指導者・研究施設科学者、独自 MIO、好感度＆結婚スーパーイベント連鎖、開始設定・倍率調整・財政・債券・採用カスタム GUI、シェーダー／アニメーション UI、簡体字中国語・英語・日本語の多言語対応。
+- **大型改変 MOD との互換実績**：バニラに加え Millennium Dawn・Kaiserreich/KaiserreduX・TNO・The Fire Rises・Road to 56 など 20 以上の大型 MOD 向け互換設計、セーブ移行、HOI4 1.20 実機検証を経て改善を続けています。
+- **すべての規約が実障害由来**：実装前のプレイヤー文言確認、ローカライズ規約、ロード画面 DDS 要件、`eval_effect` と `effect` の違い、Mod Doctor や実機テスト制御まで、すべて実際の修正経験から生まれたノウハウです。Steam ワークショップやリポジトリで実際の成果もぜひご覧ください！
 
 ## 3 つの Skills の役割分担
 
@@ -30,6 +38,40 @@
 
 ## インストール
 
+### npm / npx で 1 行導入（推奨・クロスプラットフォーム）
+
+Node.js 18+ 環境なら npm パッケージ `hoi4-ai-modding-skills` から 3 つの Skills の導入や MCP サーバーの起動を 1 行で行えます（MCP 実行には Python 3.10+ が必要です）。
+
+```bash
+# 現在の MOD プロジェクト（.agents/skills/）へ 3 つの Skills を導入
+npx -y hoi4-ai-modding-skills install
+
+# クライアント指定やグローバル導入（agents | cursor | claude | gemini | all）
+npx -y hoi4-ai-modding-skills install --target cursor --global
+
+# HOI4 1.20 の全 458 コンソールコマンドをオフライン検索
+npx -y hoi4-ai-modding-skills console eval_effect
+
+# 環境診断と MCP 設定スニペット表示
+npx -y hoi4-ai-modding-skills doctor
+npx -y hoi4-ai-modding-skills paths
+```
+
+Cursor / Claude Code / Antigravity / Gemini CLI の MCP 設定でもリポジトリをクローンせず直接登録できます：
+
+```json
+{
+  "mcpServers": {
+    "hoi4_local": {
+      "command": "npx",
+      "args": ["-y", "hoi4-ai-modding-skills", "mcp"]
+    }
+  }
+}
+```
+
+*（Windows で実機テストを使う場合のみ、必要に応じて `["-y", "hoi4-ai-modding-skills", "desktop-mcp"]` を有効化してください。）*
+
 ### Codex 推奨構成：Skills ＋ 読み取り専用ローカル MCP
 
 Windows でリポジトリをクローンまたは展開し、ルートディレクトリで実行します。
@@ -38,7 +80,7 @@ Windows でリポジトリをクローンまたは展開し、ルートディレ
 powershell -ExecutionPolicy Bypass -File .\scripts\install-codex-plugin.ps1
 ```
 
-現在のユーザーのローカルアプリデータ領域にプラグインを配置し、Codex CLI へ登録します。ゲームファイルの改変や Steam 起動、外部送信は一切行いません。完了後に**新しい Codex タスクを開く**と 3 つの Skills と 5 つの読み取り専用ツールが利用できるようになります。更新時は同じコマンドを再実行するだけです。
+現在のユーザーのローカルアプリデータ領域にプラグインを配置し、Codex CLI へ登録します。ゲームファイルの改変や Steam 起動、外部送信は一切行いません。完了後に**新しい Codex タスクを開く**と 3 つの Skills と 6 つの読み取り専用ツールが利用できるようになります。更新時は同じコマンドを再実行するだけです。
 
 動作環境：Windows、Python 3、Codex CLI（`ffprobe` が入っていれば音声・動画ストリーム情報も取得できます）。詳細は [ローカルプラグインと MCP ヘルパー](docs/LOCAL_MCP_PLUGIN_JA.md) を参照してください。
 

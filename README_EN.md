@@ -15,8 +15,16 @@ For an end-to-end handbook on working with AI across requests, scripts, saves, G
 The guide is written for human readers and delivered on demand—the skills keep only the delivery rule in their entrypoints so ordinary coding turns stay lean.
 
 The repository also ships two **physically separated**, zero-dependency local MCP servers:
-- **Read-only evidence server (`hoi4_local`)**, bundled with the Codex Plugin: discovers your local HOI4 installation, traces identifiers across files, validates Git changes, reads logs, and inspects media metadata—entirely offline, read-only, and free of any API-key requirement. See [Local Plugin and MCP Helper](docs/LOCAL_MCP_PLUGIN_EN.md).
-- **Optional live-test control server (`hoi4_desktop`)**, disabled by default and enabled only on request: brings process-whitelisted Windows screenshot and input control (`hoi4.exe`, Paradox Launcher, and Steam only) to clients without built-in desktop computer use, such as Google Antigravity, Cursor, Claude Code, and Gemini CLI. See [Desktop MCP Setup Guide](docs/DESKTOP_MCP_SETUP_EN.md).
+- **Read-only evidence server (`hoi4_local`, 6 tools)**, bundled with the Codex Plugin and npm package: discovers your local HOI4 installation, traces identifiers across files, validates Git changes, reads logs, inspects media metadata, and searches all 458 HOI4 1.20 console commands—entirely offline, read-only, and free of any API-key requirement. See [Local Plugin and MCP Helper](docs/LOCAL_MCP_PLUGIN_EN.md).
+- **Optional live-test control server (`hoi4_desktop`, 14 tools)**, disabled by default and enabled only on request: brings process-whitelisted Windows screenshot and input control (`hoi4.exe`, Paradox Launcher, and Steam only)—with native-resolution region zoom, hover-tooltip capture, and pixel-diff waiting—to clients without built-in desktop computer use, such as Google Antigravity, Cursor, Claude Code, and Gemini CLI. See [Desktop MCP Setup Guide](docs/DESKTOP_MCP_SETUP_EN.md).
+
+## Forged in Real Mod Development
+
+These skills are not armchair theory—they were built, stress-tested, and continuously evolved while maintaining and expanding **[Yuzusoft Generals Pack (柚子社将领包)](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)** (open-source repository: [Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)):
+
+- **Real large-mod complexity**: dozens of generals, advisors, national leaders, and facility scientists; dedicated MIO trees; affinity and wedding super-event chains; custom startup, scaling, economy, bond, and recruitment GUIs; animated UI/shaders; and active Chinese, English, and Japanese localisation.
+- **Cross-mod & version survival**: battle-tested alongside vanilla and compatibility branches for 20+ major overhauls (including Millennium Dawn, Kaiserreich/KaiserreduX, TNO, The Fire Rises, and Road to 56), save-compatible migrations, and live HOI4 1.20 runtime checks.
+- **Every guardrail earned from real bugs**: semantic-intent audits before edits, strict localisation indentation, loading-screen DDS rules, `eval_effect` vs. `effect` console pitfalls, Mod Doctor diagnostics, and whitelisted live testing all grew directly out of real production fixes. Feel free to try the mod on Steam Workshop or inspect its repo to see these skills in action!
 
 ## The Three Skills
 
@@ -30,6 +38,40 @@ The repository also ships two **physically separated**, zero-dependency local MC
 
 ## Installation
 
+### Quick Start via npm / npx (Recommended, Cross-Platform)
+
+With Node.js 18+, install all three skills or launch either bundled MCP server straight from the `hoi4-ai-modding-skills` npm package (Python 3.10+ is required for running the MCP servers):
+
+```bash
+# Install all 3 skills into the current mod repo (.agents/skills/)
+npx -y hoi4-ai-modding-skills install
+
+# Target a specific client or install globally (agents | cursor | claude | gemini | all)
+npx -y hoi4-ai-modding-skills install --target cursor --global
+
+# Search all 458 HOI4 1.20 console commands offline in your terminal
+npx -y hoi4-ai-modding-skills console eval_effect
+
+# Run environment diagnostics or print ready-to-paste MCP configs
+npx -y hoi4-ai-modding-skills doctor
+npx -y hoi4-ai-modding-skills paths
+```
+
+You can also register `hoi4_local` directly in Cursor, Claude Code, Antigravity, or Gemini CLI without cloning the repo:
+
+```json
+{
+  "mcpServers": {
+    "hoi4_local": {
+      "command": "npx",
+      "args": ["-y", "hoi4-ai-modding-skills", "mcp"]
+    }
+  }
+}
+```
+
+*(For opt-in Windows live testing, switch the args to `["-y", "hoi4-ai-modding-skills", "desktop-mcp"]` only when needed.)*
+
 ### Codex: Skills + Read-Only Local MCP Plugin (Recommended)
 
 On Windows, clone or extract this repository and run from the repository root:
@@ -38,7 +80,7 @@ On Windows, clone or extract this repository and run from the repository root:
 powershell -ExecutionPolicy Bypass -File .\scripts\install-codex-plugin.ps1
 ```
 
-The script installs the plugin into your user local app-data folder and registers it via the Codex CLI—touching neither HOI4 nor Steam, and sending nothing over the network. **Start a fresh Codex task** once installation finishes to load all three skills and the five read-only MCP tools. Rerun the same command after pulling updates.
+The script installs the plugin into your user local app-data folder and registers it via the Codex CLI—touching neither HOI4 nor Steam, and sending nothing over the network. **Start a fresh Codex task** once installation finishes to load all three skills and the six read-only MCP tools. Rerun the same command after pulling updates.
 
 Requirements: Windows, Python 3, and the Codex CLI (`ffprobe` is optional for extra audio/video stream metadata). See [Local Plugin and MCP Helper](docs/LOCAL_MCP_PLUGIN_EN.md) for details and troubleshooting.
 

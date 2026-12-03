@@ -1,0 +1,81 @@
+{
+  "name": "hoi4-ai-modding-skills",
+  "version": "1.10.0",
+  "description": "Composable Agent Skills, Mod Doctor diagnostics, 458-entry console lookup, and dual local MCP servers (hoi4_local & hoi4_desktop) for Hearts of Iron IV (1.20) modding.",
+  "type": "module",
+  "license": "CC-BY-SA-4.0",
+  "author": {
+    "name": "Fostanico",
+    "url": "https://github.com/Fostanico"
+  },
+  "homepage": "https://github.com/Fostanico/hoi4-ai-modding-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fostanico/hoi4-ai-modding-skills.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fostanico/hoi4-ai-modding-skills/issues"
+  },
+  "keywords": [
+    "hoi4",
+    "hearts-of-iron-iv",
+    "paradox",
+    "pdx-script",
+    "modding",
+    "agent-skills",
+    "skills",
+    "mcp",
+    "mcp-server",
+    "claude-code",
+    "cursor",
+    "codex",
+    "antigravity",
+    "gemini-cli"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "hoi4-ai-modding-skills": "./bin/hoi4-ai-modding-skills.mjs",
+    "hoi4-local-mcp": "./bin/hoi4-local-mcp.mjs",
+    "hoi4-desktop-mcp": "./bin/hoi4-desktop-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "skills/",
+    "mcp-server/hoi4_mcp.py",
+    "mcp-server/hoi4_desktop_mcp.py",
+    "mcp-server/hoi4_console_catalog.py",
+    "mcp-server/hoi4_console_commands.json",
+    "mcp-server/launch.cmd",
+    "mcp-server/launch_desktop.cmd",
+    "mcp-server/hoi4_desktop.mcp.example.json",
+    "docs/INSTALLATION.md",
+    "docs/INSTALLATION_EN.md",
+    "docs/INSTALLATION_JA.md",
+    "docs/INSTALLATION_KO.md",
+    "docs/INSTALLATION_RU.md",
+    "docs/LOCAL_MCP_PLUGIN.md",
+    "docs/LOCAL_MCP_PLUGIN_EN.md",
+    "docs/LOCAL_MCP_PLUGIN_JA.md",
+    "docs/LOCAL_MCP_PLUGIN_KO.md",
+    "docs/LOCAL_MCP_PLUGIN_RU.md",
+    "docs/DESKTOP_MCP_SETUP.md",
+    "docs/DESKTOP_MCP_SETUP_EN.md",
+    "docs/DESKTOP_MCP_SETUP_JA.md",
+    "docs/DESKTOP_MCP_SETUP_KO.md",
+    "docs/DESKTOP_MCP_SETUP_RU.md",
+    "README.md",
+    "README_EN.md",
+    "README_JA.md",
+    "README_KO.md",
+    "README_RU.md",
+    "LICENSE",
+    "ATTRIBUTION.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test:cli": "node scripts/test-npm-cli.mjs",
+    "pack:check": "npm pack --dry-run"
+  }
+}
