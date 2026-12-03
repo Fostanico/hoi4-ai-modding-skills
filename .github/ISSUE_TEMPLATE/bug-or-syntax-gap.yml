@@ -1,0 +1,53 @@
+name: Bug / Syntax Gap (缺陷或语法遗漏)
+description: Report a wrong PDX rule, outdated HOI4 1.20+ syntax, broken template, or MCP/CLI bug. / 反馈错误规则、版本语法遗漏、模板问题或 MCP/CLI 故障。
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve HOI4 AI Modding Skills! Both English and Chinese are welcome.
+        感谢帮助完善本套件！中文或英文填写均可。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area / 涉及模块
+      options:
+        - hoi4-pdx-modding (PDX syntax / templates / validation)
+        - hoi4-content-builder (kits / workflows / systems)
+        - hoi4-review-debug (Mod Doctor / logs / crash triage)
+        - hoi4_local MCP or npm CLI
+        - hoi4_desktop MCP
+        - Console command catalog (458 commands)
+        - Documentation / README
+    validations:
+      required: true
+  - type: input
+    id: hoi4_version
+    attributes:
+      label: HOI4 version & major overhaul (if any) / 游戏版本与依赖 Mod
+      placeholder: "e.g. HOI4 1.20.0.0.8873, Vanilla / Kaiserreich / Millennium Dawn"
+    validations:
+      required: false
+  - type: input
+    id: client
+    attributes:
+      label: AI client & OS / 使用的客户端与系统
+      placeholder: "e.g. Antigravity / Cursor / Codex / Claude Code on Windows 11"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong or what is inaccurate? / 问题描述或规则缺陷
+      description: Describe what the skill, script, template, or MCP tool did vs. what the live HOI4 build actually expects.
+      placeholder: "Include file path, snippet, or error.log excerpt if helpful."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Vanilla evidence or reproduction (optional) / 原版依据或复现步骤（可选）
+      placeholder: "e.g. vanilla file path, error.log line, or minimal snippet"
+    validations:
+      required: false

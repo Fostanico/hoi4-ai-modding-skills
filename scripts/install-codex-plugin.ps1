@@ -33,7 +33,7 @@ $required = @(
     'skills',
     'docs',
     'README.md',
-    'README_EN.md',
+    'README_ZH.md',
     'LICENSE',
     'ATTRIBUTION.md'
 )

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions / 讨论与交流
+    url: https://github.com/Fostanico/hoi4-ai-modding-skills/discussions
+    about: Ask general HOI4 modding questions, share workflows, or discuss ideas. / 常规问题交流、工作流分享或想法讨论。
+  - name: npm Package / npm 主页
+    url: https://www.npmjs.com/package/hoi4-ai-modding-skills
+    about: Install via npx -y hoi4-ai-modding-skills or view release versions. / 查看 npm 安装命令与版本信息。

@@ -1,0 +1,31 @@
+name: Feature / Mod Compatibility Request (功能或兼容建议)
+description: Suggest a new HOI4 template/kit, overhaul-mod compatibility note, or MCP/CLI improvement. / 建议新增模板、大型 Mod 兼容规则或 MCP/CLI 能力。
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share what would help your modding workflow or team most. Both English and Chinese are welcome.
+        欢迎分享能让你的 Mod 开发或制作组更省心的想法！中英文均可。
+  - type: textarea
+    id: problem
+    attributes:
+      label: Modding pain point / 希望解决的开发痛点
+      placeholder: "What repetitive task, HOI4 subsystem, or mod-compatibility trap should be covered?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested behavior or coverage / 期望的新增内容或行为
+      placeholder: "e.g. new multi-file kit, Mod Doctor check, console lookup enhancement, or overhaul compatibility notes"
+    validations:
+      required: false
+  - type: input
+    id: mod_context
+    attributes:
+      label: Target HOI4 version or overhaul mod (optional) / 目标版本或大型魔改 Mod（可选）
+      placeholder: "e.g. HOI4 1.20, TNO / KR / Millennium Dawn / Equestria at War"
+    validations:
+      required: false

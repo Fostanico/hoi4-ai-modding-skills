@@ -1,6 +1,13 @@
 # HOI4 AI Modding Skills
 
-[简体中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md) | Русский | [한국어](README_KO.md)
+[![npm version](https://img.shields.io/npm/v/hoi4-ai-modding-skills?logo=npm&color=cb3837)](https://www.npmjs.com/package/hoi4-ai-modding-skills)
+[![npm downloads](https://img.shields.io/npm/dm/hoi4-ai-modding-skills?logo=npm&color=2563eb)](https://www.npmjs.com/package/hoi4-ai-modding-skills)
+[![GitHub stars](https://img.shields.io/github/stars/Fostanico/hoi4-ai-modding-skills?logo=github&color=eab308)](https://github.com/Fostanico/hoi4-ai-modding-skills/stargazers)
+[![HOI4 1.20](https://img.shields.io/badge/HOI4-1.20%20Operation%20Postern-3b82f6)](https://github.com/Fostanico/hoi4-ai-modding-skills)
+[![MCP Servers](https://img.shields.io/badge/MCP-hoi4__local%20%2B%20hoi4__desktop-10b981)](docs/LOCAL_MCP_PLUGIN_RU.md)
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE)
+
+[English](README.md) | [简体中文](README_ZH.md) | [日本語](README_JA.md) | **Русский** | [한국어](README_KO.md)
 
 Набор из трёх модульных Agent Skills для работы с модами *Hearts of Iron IV* в **Codex, Google Antigravity, Cursor, Claude Code, Gemini CLI и ChatGPT**.
 
@@ -37,6 +44,9 @@
 ```bash
 # Установить все 3 навыка в текущий каталог мода (.agents/skills/)
 npx -y hoi4-ai-modding-skills install
+
+# Или установить через CLI skills.sh
+npx skills add Fostanico/hoi4-ai-modding-skills
 
 # Выбрать клиент или глобальную установку (agents | cursor | claude | gemini | all)
 npx -y hoi4-ai-modding-skills install --target cursor --global

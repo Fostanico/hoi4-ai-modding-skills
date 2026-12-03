@@ -1,6 +1,13 @@
 # HOI4 AI 모딩 스킬
 
-[简体中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md) | [Русский](README_RU.md) | 한국어
+[![npm version](https://img.shields.io/npm/v/hoi4-ai-modding-skills?logo=npm&color=cb3837)](https://www.npmjs.com/package/hoi4-ai-modding-skills)
+[![npm downloads](https://img.shields.io/npm/dm/hoi4-ai-modding-skills?logo=npm&color=2563eb)](https://www.npmjs.com/package/hoi4-ai-modding-skills)
+[![GitHub stars](https://img.shields.io/github/stars/Fostanico/hoi4-ai-modding-skills?logo=github&color=eab308)](https://github.com/Fostanico/hoi4-ai-modding-skills/stargazers)
+[![HOI4 1.20](https://img.shields.io/badge/HOI4-1.20%20Operation%20Postern-3b82f6)](https://github.com/Fostanico/hoi4-ai-modding-skills)
+[![MCP Servers](https://img.shields.io/badge/MCP-hoi4__local%20%2B%20hoi4__desktop-10b981)](docs/LOCAL_MCP_PLUGIN_KO.md)
+[![License: CC BY-SA 4.0](https://img.shields.io/badge/License-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE)
+
+[English](README.md) | [简体中文](README_ZH.md) | [日本語](README_JA.md) | [Русский](README_RU.md) | **한국어**
 
 **Codex, Google Antigravity, Cursor, Claude Code, Gemini CLI, ChatGPT**에서 *Hearts of Iron IV* 모드를 다루기 위한 3종 에이전트 스킬 세트입니다.
 
@@ -37,6 +44,9 @@ Node.js 18+ 환경이라면 `hoi4-ai-modding-skills` npm 패키지로 세 스킬
 ```bash
 # 현재 모드 프로젝트(.agents/skills/)에 세 스킬 설치
 npx -y hoi4-ai-modding-skills install
+
+# 또는 skills.sh CLI로 설치
+npx skills add Fostanico/hoi4-ai-modding-skills
 
 # 클라이언트 지정 또는 전역 설치 (agents | cursor | claude | gemini | all)
 npx -y hoi4-ai-modding-skills install --target cursor --global
