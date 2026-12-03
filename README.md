@@ -4,7 +4,7 @@
 
 一套专为《钢铁雄心 IV》Mod 开发打造的组合式 Agent Skills，适配 **Codex、Google Antigravity、Cursor、Claude Code、Gemini CLI 与 ChatGPT**。这套套件**重心放在既有 Mod 的维护、排错、重构与持续完善**——帮你吃透庞杂工程、理顺跨文件依赖、调优性能并精准定位崩溃；同时完整保留了**从自然语言构想直接生成新功能乃至整套 Mod** 的能力。
 
-你可以直接用日常语言描述想法，由 AI 负责拆解脚本、界面、素材与多语言链路；熟悉 PDX 脚本的作者也能借它建立代码审查、跨文件追踪、性能排查与崩溃定位的标准流程。
+你可以直接用日常语言描述想法，由 AI 负责拆解脚本、界面、素材与多语言链路；熟悉 PDX 脚本的作者也能借它建立代码审查、跨文件追踪、性能排查与崩溃定位的标准流程。这套 Skills 在 [《柚子社将领包》](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)（[源码仓库](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）的实际 Mod 开发中持续迭代完善，如果其他制作组在使用中发现任何缺陷或遗漏，欢迎随时提 [Issue](https://github.com/Fostanico/hoi4-ai-modding-skills/issues) 反馈。
 
 想系统了解如何和 AI 协作开发 HOI4 Mod（从需求表达、脚本与存档设计，到 GUI、着色器、多语言、排错与发布交付），请阅读通用开发指南：
 [简体中文](skills/hoi4-pdx-modding/assets/user-guides/hoi4-modding-guide.zh-CN.md) |
@@ -17,14 +17,6 @@
 仓库同时内置两款**完全物理分离**的零依赖本地 MCP 服务器：
 - **只读取证助手 `hoi4_local`**（6 项只读工具，随 Codex Plugin 与 npm 包一同分发）：负责本机探测 HOI4 安装、跨文件追踪标识符、轻量校验 Git 变更、读取日志、检查媒体元数据，以及 458 条 1.20 控制台命令实时查表，全程只读、不联网、零改动风险。详见 [本地插件与 MCP 助手](docs/LOCAL_MCP_PLUGIN.md)。
 - **可选实机测试助手 `hoi4_desktop`**（14 项工具，默认关闭、按需启用）：面向没有内置桌面 Computer Use 的客户端（如 Google Antigravity、Cursor、Claude Code、Gemini CLI），通过硬编码进程白名单安全地截取和操作 HOI4、Paradox Launcher 与 Steam 窗口，支持原生高清局部放大、悬停看 Tooltip 与帧差分省流等待。详见 [可选本地桌面控制 MCP 配置指南](docs/DESKTOP_MCP_SETUP.md)。
-
-## 实战进化来源：不只是纸上谈兵
-
-这套 Skills 并非拍脑袋写出来的“空头教程”，而是在长期维护和迭代实战 Mod **[《柚子社将领包》（Yuzusoft Generals Pack）](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)**（开源仓库：[Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）的真实开发过程中不断踩坑、打磨并沉淀下来的：
-
-- **复杂大型系统实战**：涵盖数十位多作品角色的将领/顾问/领导人/研究院科学家、独立 MIO 军工体系、好感度与结婚超事件链、开局与强度自定义 GUI、柚子币财政与债券系统、动态界面与着色器，以及简中/英/日多语言维护。
-- **跨大型魔改兼容验证**：在原版与千禧黎明（Millennium Dawn）、KR/KX、TNO、TFR、R56 等 20+ 大型 Mod 的兼容分支、旧存档安全演进与 HOI4 1.20 实机验收中持续锤炼。
-- **规则全部来自真实痛点**：无论是“先读玩家文案再改代码”“禁用 `key:0` 避免混缩进”“加载图必须 DDS”“区分 `eval_effect` 与 `effect`”，还是 Mod Doctor 与实机白名单测试工具，每一条都对应实际修过的 Bug——欢迎订阅体验或直接翻看源码，眼见为实！
 
 ## 三套 Skills 如何分工
 

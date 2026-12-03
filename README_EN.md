@@ -4,7 +4,7 @@
 
 A composable suite of three Agent Skills for *Hearts of Iron IV* modding across **Codex, Google Antigravity, Cursor, Claude Code, Gemini CLI, and ChatGPT**.
 
-The suite is **focused primarily on maintaining, auditing, and improving existing mods**—unraveling unfamiliar codebases, fixing cross-file bugs, tuning performance, guarding compatibility, and triaging crashes—while retaining a complete workflow for **creating new features and full mods from plain English** without writing PDX script by hand.
+The suite is **focused primarily on maintaining, auditing, and improving existing mods**—unraveling unfamiliar codebases, fixing cross-file bugs, tuning performance, guarding compatibility, and triaging crashes—while retaining a complete workflow for **creating new features and full mods from plain English** without writing PDX script by hand. These skills have been iterated continuously during real-world development of [Yuzusoft Generals Pack](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918) ([repo](https://github.com/Fostanico/Yuzusoft-Generals-Pack)); if other modding teams run into gaps or defects, please feel free to open an [Issue](https://github.com/Fostanico/hoi4-ai-modding-skills/issues).
 
 For an end-to-end handbook on working with AI across requests, scripts, saves, GUI, shaders, media, localisation, diagnosis, and Git delivery, see the General Modding Guide:
 [English](skills/hoi4-pdx-modding/assets/user-guides/hoi4-modding-guide.en.md) |
@@ -17,14 +17,6 @@ The guide is written for human readers and delivered on demand—the skills keep
 The repository also ships two **physically separated**, zero-dependency local MCP servers:
 - **Read-only evidence server (`hoi4_local`, 6 tools)**, bundled with the Codex Plugin and npm package: discovers your local HOI4 installation, traces identifiers across files, validates Git changes, reads logs, inspects media metadata, and searches all 458 HOI4 1.20 console commands—entirely offline, read-only, and free of any API-key requirement. See [Local Plugin and MCP Helper](docs/LOCAL_MCP_PLUGIN_EN.md).
 - **Optional live-test control server (`hoi4_desktop`, 14 tools)**, disabled by default and enabled only on request: brings process-whitelisted Windows screenshot and input control (`hoi4.exe`, Paradox Launcher, and Steam only)—with native-resolution region zoom, hover-tooltip capture, and pixel-diff waiting—to clients without built-in desktop computer use, such as Google Antigravity, Cursor, Claude Code, and Gemini CLI. See [Desktop MCP Setup Guide](docs/DESKTOP_MCP_SETUP_EN.md).
-
-## Forged in Real Mod Development
-
-These skills are not armchair theory—they were built, stress-tested, and continuously evolved while maintaining and expanding **[Yuzusoft Generals Pack (柚子社将领包)](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)** (open-source repository: [Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)):
-
-- **Real large-mod complexity**: dozens of generals, advisors, national leaders, and facility scientists; dedicated MIO trees; affinity and wedding super-event chains; custom startup, scaling, economy, bond, and recruitment GUIs; animated UI/shaders; and active Chinese, English, and Japanese localisation.
-- **Cross-mod & version survival**: battle-tested alongside vanilla and compatibility branches for 20+ major overhauls (including Millennium Dawn, Kaiserreich/KaiserreduX, TNO, The Fire Rises, and Road to 56), save-compatible migrations, and live HOI4 1.20 runtime checks.
-- **Every guardrail earned from real bugs**: semantic-intent audits before edits, strict localisation indentation, loading-screen DDS rules, `eval_effect` vs. `effect` console pitfalls, Mod Doctor diagnostics, and whitelisted live testing all grew directly out of real production fixes. Feel free to try the mod on Steam Workshop or inspect its repo to see these skills in action!
 
 ## The Three Skills
 

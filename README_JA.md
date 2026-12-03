@@ -4,7 +4,7 @@
 
 **Codex・Google Antigravity・Cursor・Claude Code・Gemini CLI・ChatGPT** で『Hearts of Iron IV』の MOD を扱うための 3 つ組 Agent Skills です。
 
-本キットは**既存 MOD の保守・診断・改善を主軸**にしており、大規模プロジェクトの構造把握、ファイル横断の不具合追跡、性能チューニング、クラッシュ原因の特定に強みを発揮します。あわせて、PDX スクリプトを自分で書かずに**自然言語のアイデアから新機能や MOD 全体を制作する能力**もそのまま備えています。
+本キットは**既存 MOD の保守・診断・改善を主軸**にしており、大規模プロジェクトの構造把握、ファイル横断の不具合追跡、性能チューニング、クラッシュ原因の特定に強みを発揮します。あわせて、PDX スクリプトを自分で書かずに**自然言語のアイデアから新機能や MOD 全体を制作する能力**もそのまま備えています。本 Skills は [『ゆずソフト将軍パック（Yuzusoft Generals Pack）』](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)（[リポジトリ](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）の実開発を通じて継続的に改善しており、他の制作チームの方で不具合や不足に気づかれた際は、ぜひ [Issue](https://github.com/Fostanico/hoi4-ai-modding-skills/issues) でお知らせください。
 
 依頼の書き方からスクリプト・セーブ設計、GUI・シェーダー、素材、多言語対応、排錯、引き渡しまでを体系的にまとめた汎用開発ガイドはこちら：
 [日本語](skills/hoi4-pdx-modding/assets/user-guides/hoi4-modding-guide.ja.md) |
@@ -17,14 +17,6 @@
 本リポジトリには、役割を**物理的に分離**したゼロ依存のローカル MCP サーバーも 2 種類収録しています。
 - **読み取り専用の証拠収集サーバー `hoi4_local`（6 ツール）**（Codex Plugin・npm パッケージ同梱）：ローカルの HOI4 導入環境検出、識別子の参照追跡、Git 変更ファイルの軽量検証、ログ読み取り、メディアのメタデータ確認、HOI4 1.20 全 458 コンソールコマンド検索を行います。完全ローカル・読み取り専用で API キーも不要です。詳しくは [ローカルプラグインと MCP ヘルパー](docs/LOCAL_MCP_PLUGIN_JA.md) をご覧ください。
 - **任意有効化の実機テストサーバー `hoi4_desktop`（14 ツール）**（既定では無効）：Google Antigravity・Cursor・Claude Code・Gemini CLI などデスクトップ操作機能を持たないクライアント向けに、`hoi4.exe`・Paradox Launcher・Steam のみに限定した安全な撮影・操作（ネイティブ拡大・ホバー確認・差分待機対応）を提供します。詳しくは [ローカルデスクトップ制御 MCP 設定ガイド](docs/DESKTOP_MCP_SETUP_JA.md) をご覧ください。
-
-## 実戦の MOD 開発から生まれた進化
-
-本キットは机上の空論ではなく、実運用中の大型 MOD **[『ゆずソフト将軍パック（Yuzusoft Generals Pack / 柚子社将领包）』](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)**（公開リポジトリ：[Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack)）を継続保守・拡張する現場で磨き上げられてきました。
-
-- **実規模の複合システム**：多数の将軍・顧問・指導者・研究施設科学者、独自 MIO、好感度＆結婚スーパーイベント連鎖、開始設定・倍率調整・財政・債券・採用カスタム GUI、シェーダー／アニメーション UI、簡体字中国語・英語・日本語の多言語対応。
-- **大型改変 MOD との互換実績**：バニラに加え Millennium Dawn・Kaiserreich/KaiserreduX・TNO・The Fire Rises・Road to 56 など 20 以上の大型 MOD 向け互換設計、セーブ移行、HOI4 1.20 実機検証を経て改善を続けています。
-- **すべての規約が実障害由来**：実装前のプレイヤー文言確認、ローカライズ規約、ロード画面 DDS 要件、`eval_effect` と `effect` の違い、Mod Doctor や実機テスト制御まで、すべて実際の修正経験から生まれたノウハウです。Steam ワークショップやリポジトリで実際の成果もぜひご覧ください！
 
 ## 3 つの Skills の役割分担
 

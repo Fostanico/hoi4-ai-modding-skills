@@ -4,7 +4,7 @@
 
 **Codex, Google Antigravity, Cursor, Claude Code, Gemini CLI, ChatGPT**에서 *Hearts of Iron IV* 모드를 다루기 위한 3종 에이전트 스킬 세트입니다.
 
-이 세트는 **기존 모드의 유지보수·진단·고도화에 무게중심**을 두고 있어 복잡한 코드 구조 파악, 파일 횡단 버그 추적, 성능 튜닝, 충돌 원인 규명에 특히 강합니다. 동시에 PDX 스크립트를 직접 쓰지 않고도 **일상 언어로 새 기능이나 완성된 모드를 처음부터 제작하는 역량**도 그대로 갖추고 있습니다.
+이 세트는 **기존 모드의 유지보수·진단·고도화에 무게중심**을 두고 있어 복잡한 코드 구조 파악, 파일 횡단 버그 추적, 성능 튜닝, 충돌 원인 규명에 특히 강합니다. 동시에 PDX 스크립트를 직접 쓰지 않고도 **일상 언어로 새 기능이나 완성된 모드를 처음부터 제작하는 역량**도 그대로 갖추고 있습니다. 이 스킬 세트는 [유즈소프트 장군 팩(Yuzusoft Generals Pack)](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)([저장소](https://github.com/Fostanico/Yuzusoft-Generals-Pack))의 실제 모드 개발 과정에서 꾸준히 개선해 온 것으로, 다른 제작팀에서 부족한 점이나 결함을 발견하시면 언제든 [Issue](https://github.com/Fostanico/hoi4-ai-modding-skills/issues)로 알려 주세요.
 
 요청 작성부터 스크립트·세이브 설계, GUI·셰이더, 에셋, 다국어 현지화, 오류 진단, Git 전달까지 한 번에 익히고 싶다면 일반 모드 개발 가이드를 확인하세요:
 [한국어](skills/hoi4-pdx-modding/assets/user-guides/hoi4-modding-guide.ko.md) |
@@ -17,14 +17,6 @@
 저장소에는 역할이 **물리적으로 분리된** 무의존 로컬 MCP 서버 두 가지도 함께 들어 있습니다.
 - **읽기 전용 로컬 증거 도우미 `hoi4_local`(6종 도구)**(Codex 플러그인·npm 패키지 기본 포함): 로컬 HOI4 설치 탐색, 식별자 참조 추적, Git 변경 파일 정적 검증, 로그 읽기, 미디어 메타데이터 확인, HOI4 1.20 전체 458개 콘솔 명령 검색을 맡습니다. 완전 오프라인·읽기 전용으로 동작하며 API 키가 필요 없습니다. 자세한 내용은 [로컬 플러그인 및 MCP 도우미](docs/LOCAL_MCP_PLUGIN_KO.md)를 참고하세요.
 - **선택형 실기 테스트 제어 서버 `hoi4_desktop`(14종 도구)**(기본 비활성화, 필요 시 켜서 사용): Google Antigravity, Cursor, Claude Code, Gemini CLI처럼 내장 데스크톱 제어 기능이 없는 클라이언트에서 `hoi4.exe`, Paradox Launcher, Steam 창만 안전하게 캡처·조작(네이티브 부분 확대·호버 툴팁·프레임 변화 대기 포함)할 수 있도록 프로세스 화이트리스트를 적용한 로컬 서버입니다. 자세한 내용은 [데스크톱 MCP 설정 가이드](docs/DESKTOP_MCP_SETUP_KO.md)를 참고하세요.
-
-## 실제 모드 개발 현장에서 검증·진화한 스킬
-
-이 스킬 세트는 책상머리에서 만든 이론이 아니라, 대형 실전 모드 **[유즈소프트 장군 팩(Yuzusoft Generals Pack / 柚子社将领包)](https://steamcommunity.com/sharedfiles/filedetails/?id=3303751918)**(오픈소스 저장소: [Fostanico/Yuzusoft-Generals-Pack](https://github.com/Fostanico/Yuzusoft-Generals-Pack))을 장기간 유지보수하고 확장하면서 실제 버그와 씨름해 다듬어 온 결과물입니다.
-
-- **실전 복합 시스템**: 수십 명의 장군·고문·지도자·연구시설 과학자, 전용 MIO, 호감도 및 결혼 슈퍼이벤트 체인, 시작·배율·재정·채권·채용 커스텀 GUI, 셰이더/애니메이션 UI, 중국어·영어·일본어 다국어 유지보수.
-- **대형 개편 모드 호환성 검증**: 바닐라는 물론 Millennium Dawn, Kaiserreich/KaiserreduX, TNO, The Fire Rises, Road to 56 등 20개 이상의 대형 모드 호환 분기, 기존 세이브 마이그레이션, HOI4 1.20 실기 테스트를 거치며 진화했습니다.
-- **모든 규칙이 실제 수정 경험에서 탄생**: 수정 전 플레이어 문구 확인, 현지화 규칙, 로딩 화면 DDS 제약, `eval_effect` vs `effect` 함정, Mod Doctor와 화이트리스트 실기 테스트까지 전부 실제 개발 문제를 해결하며 정립했습니다. Steam 창작마당이나 GitHub 저장소에서 실제 결과물을 직접 확인해 보세요!
 
 ## 세 가지 스킬 구성
 
