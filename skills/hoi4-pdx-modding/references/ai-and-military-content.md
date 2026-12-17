@@ -16,8 +16,8 @@ permanent removal, and `abort_when_not_enabled` temporary removal behavior.
 - `common/ai_areas` groups strategic-region IDs. Consume them with `area =` in
   strategies such as `invasion_unit_request`, `front_control`, and
   `front_unit_request`. Do not set those strategy types to `front_control`.
-- Treat ordinary strategy values as additive weights; respect explicit unit
-  exceptions such as the percentage thresholds of `stockpile_fuel` below.
+- Check the strategy's units. A weight, a construction level and the
+  percentage thresholds of `stockpile_fuel` have different meanings.
 - Check interaction between broad strategies and specific strategies. Avoiding
   wars can coexist with a strong target-specific conquest weight.
 - Keep expensive values cached if recalculated frequently.
@@ -28,6 +28,53 @@ permanent removal, and `abort_when_not_enabled` temporary removal behavior.
   ID. Do not interchange those ID spaces without a matching current example.
 - AI objectives now respect blocked naval regions; test whether a strategy is
   ineffective because the region is blocked before increasing its weight.
+
+### Construction targets in 1.20.2
+
+Choose the strategy by what the AI should achieve. The installed
+`common/ai_strategy/_documentation.md` distinguishes three cases.
+
+| Goal | Strategy | Meaning of `value` |
+| --- | --- | --- |
+| Favour a construction choice | `build_building` | Selection weight. Check the conversion rules if omitting `target`. |
+| Reach a national total of a building type | `building_target` | Minimum count across the country. |
+| Reach a level at one location | `building_level_target` | Minimum final level at `target`. |
+
+In a plan whose `allowed`, `enable` and exit conditions cover the intended
+builder and time window, use a payload like this for a level 4 air base in
+state 452 on the vanilla map.
+
+```pdx
+ai_strategy = {
+	type = building_level_target
+	id = air_base
+	target = 452
+	value = 4
+}
+```
+
+- `id` names the building. Use a state ID for a state building and a province
+  ID for a provincial one. In `common/ai_strategy/ENG.txt`,
+  `ENG_supply_for_tobruk_push_sidi_barrani` uses state 452 for `air_base` and
+  `infrastructure`, but province 9989 for `naval_base`. Check the loaded map,
+  level cap and construction eligibility, including access for foreign builds.
+- Active values for the same building and location **sum**. Targets 2 and 3
+  produce a goal of 5. Starting at level 2 with no current construction, the
+  AI queues the three missing levels together in one line ahead of other
+  construction. Check concurrent plans before raising the target.
+- Stagger targets to leave capacity for other construction. See
+  `SOV_infrastructure_targets_phase_1` and its successors in
+  `common/ai_strategy/SOV.txt` for dated windows with `abort_when_not_enabled`.
+  Do not assume deactivation cancels work already queued.
+
+### Air AI redistribution in 1.20.2
+
+`common/defines/00_defines.lua` sets
+`NDefines.NAI.MAX_AIR_WINGS_RELEASED_PER_UPDATE` to `1`. For each mission,
+this caps how many wings an over-allocated region can release during one air
+AI update. Measure wings released per mission and update. Total aircraft,
+the number of regions and elapsed days are different quantities. For air
+region diagnostics see [the ImGui panel](console-commands.md#air-regions-and-pause-dates).
 
 ### Fuel conservation in 1.19.4
 
@@ -136,6 +183,27 @@ current definition or schema example. Do not teach a validated sign/stacking
 formula for it. The shipped equipment schema omits all three names; for the
 two observed blocks, the current chassis definitions are the stronger evidence.
 
+## Sub-unit HP in 1.20.2
+
+For a percentage change to total sub-unit HP, use `max_strength_factor` in
+the sub-unit or category bonus. For example, a named doctrine reward can
+grant cavalry 10% more HP with `category_cavalry = { max_strength_factor = 0.10 }`.
+Keep `max_strength` for the flat stat. The installed
+`common/doctrines/grand_doctrines/_documentation.md` gives the calculation
+as `(equipment HP * (1 + max_strength) + max_strength) * (1 + max_strength_factor)`.
+Read the equipment contribution before estimating the result.
+
+| Placement | Decision |
+| --- | --- |
+| Unit definitions or sub-unit bonuses from doctrines and technologies | Supported. See `beasts_of_war` and `people_not_things` in `common/doctrines/subdoctrines/land/infantry_subdoctrines.txt` and `land_cruiser` in `common/technologies/NSB_armor.txt`. |
+| Country effect `add_unit_bonus` | The sub-unit or category payload accepts the stat. This effect is permanent. Keep replaceable rewards inside their doctrine. |
+| Equipment definitions, `duplicate_archetypes` transforms, modules, upgrades, MIO traits or policies, `equipment_bonus` (including `add_equipment_bonus`), `battalion_mult` | The shipped documentation reports load errors. Move a percentage bonus to the intended sub-unit consumer. |
+| Railway guns | No effect. |
+
+Check `common/script_enums.txt` alongside the doctrine document. A generic
+country `modifier` block is not a documented sub-unit bonus. Preserve
+equipment `scaled_by_reliability` and deliberate flat HP values when migrating.
+
 ## Army HQ deployment data and sub-unit readiness
 
 - HOI4 1.20.0 documents `is_deployed = yes` in the general's character scope.
@@ -198,3 +266,5 @@ before retaining the version-specific assumptions in this reference. The fuel
 and equipment additions were source-checked in 1.19.4 (a783) on 2026-10-28.
 The HQ definitions and battalion-membership guidance use the 1.20.0 (0c4f)
 documentation and consumers reviewed on 2026-11-21.
+The construction, air AI and HP notes use installed 1.20.2.1 (cd8b) files
+reviewed on 2026-12-17. See the [patch evidence](recent-official-modding-changes.md#1202-modding-changes).

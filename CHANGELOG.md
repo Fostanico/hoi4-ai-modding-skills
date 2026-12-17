@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- 按本机正式版 1.20.2.1（cd8b）核对 1.20.2 的七项 Mod 更新，补充 AI 定点建设、子单位耐久度、州动态修正、空军 AI 和调试说明。迁移指南单列 1.20.3 渲染公测。控制台查询支持按空域和暂停日期检索。
+  Document the seven 1.20.2 modding changes against public build 1.20.2.1 (cd8b). Cover AI construction, unit HP, state modifiers, air AI and diagnostics, separate the 1.20.3 rendering beta, and add air-region and pause-date console searches.
+- 补充 Windows 版 `-threads=N` 的启动写法、默认值、取值范围及日志核对方法。
+  Explain the Windows `-threads=N` launch option, automatic selection, bounds and worker log.
+
 ## 1.10.0 - 2026-11-29
 
 - 新增可选的本地进程白名单桌面控制 MCP 服务器 `hoi4_desktop`（`mcp-server/hoi4_desktop_mcp.py`，默认关闭、与只读 `hoi4_local` 物理分离），支持在 Google Antigravity、Cursor、Claude Code、Gemini CLI 等不含内置桌面控制的客户端中截图并操作 HOI4、Paradox Launcher 与 Steam 窗口完成实机验收，附配套回归测试 `scripts/test-desktop-mcp-server.py`。

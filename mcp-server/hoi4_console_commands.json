@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "game_version": "Operation Postern v1.20.0.0.8873",
-  "source": "Installed HOI4 documentation/console_commands_documentation.md + verified hoi4.exe & mod-testing enrichments",
+  "game_version": "Operation Postern v1.20.2.1.0f3f",
+  "source": "457 installed console entries checked against HOI4 1.20.2.1, plus the engine command reload from the 1.20.0 review and versioned patch notes.",
   "commands": [
     {
       "name": "3dstats",
@@ -2510,6 +2510,7 @@
       "category": "gui_reload_debug",
       "release_available": true,
       "description": "Controls ImGui UIs. See the sub commands.",
+      "notes": "HOI4 1.20.2+ adds the air_regions panel for air warfare and strategic-region radius. The panel name occurs in 1.20.2.1. Check that the target client supports imgui show air_regions before relying on this untested invocation.",
       "examples": [
         "imgui show ai_navy",
         "imgui"
@@ -2517,6 +2518,14 @@
       "keywords": [
         "debug panel",
         "imgui",
+        "air_regions",
+        "air regions",
+        "strategic region radius",
+        "air warfare",
+        "空域",
+        "空战调试",
+        "战略区域半径",
+        "战略空域半径",
         "调试面板"
       ]
     },
@@ -3250,6 +3259,7 @@
       "release_available": true,
       "arguments": "<hours>",
       "description": "Pauses the game after X hours have passed after command is called",
+      "notes": "From HOI4 1.20.2 the console also prints the scheduled pause date. Pass one duration in game hours.",
       "examples": [
         "pause_in_hours 24",
         "pause_in_hours 168"
@@ -3257,6 +3267,8 @@
       "keywords": [
         "pause",
         "timer",
+        "pause date",
+        "暂停日期",
         "定时暂停",
         "小时"
       ]
@@ -3545,7 +3557,7 @@
       "examples": [
         "reload countrypoliticsview.gui"
       ],
-      "notes": "Unlike generic Wiki claims, HOI4 v1.20 does NOT have 'reload loc' or 'reload focus' subcommands; use reloadinterface, reload_textures (rt), reloadfx, reloadoob, reloadtechnologies, update_loc, or rebuildlayers.",
+      "notes": "Engine command from the 1.20.0 review, absent from generated 1.20.2.1 command docs. Avoid 'reload loc' and 'reload focus'. Use reloadinterface, reload_textures (rt), reloadfx, reloadoob, reloadtechnologies, update_loc, or rebuildlayers for the appropriate subsystem.",
       "keywords": [
         "reload",
         "gui",

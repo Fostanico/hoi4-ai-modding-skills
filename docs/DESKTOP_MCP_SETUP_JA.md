@@ -44,7 +44,7 @@
 | `scroll_hoi4_window` | 対話操作 | 指定座標で縦横スクロール（`notches` / `horizontal_notches` または `direction`＋`amount`） |
 | `send_hoi4_keys` | 対話操作 | DirectX スキャンコード・テンキー・`key_chord` 連続入力（システム脱出系ショートカット禁止・直後撮影可） |
 | `type_hoi4_text` | 対話操作 | IME を回避する Unicode 直注入で短文を入力（上限 500 文字・直後撮影可） |
-| `lookup_hoi4_console_commands` | 読み取り専用 | 実行前に HOI4 1.20.0 の全 458 コンソールコマンド・変数を検索（構文・例・AI 影響・製品版可否） |
+| `lookup_hoi4_console_commands` | 読み取り専用 | 実行前に HOI4 1.20.x 用カタログの 458 件のコンソールコマンド・変数を検索（構文・例・AI 影響・製品版可否） |
 | `run_hoi4_console_command` | 対話操作 | **`hoi4.exe` 専用**：コンソール（`` ` ``）を開き 1 行コマンドを実行、任意で閉じて撮影（構文ミスの注意喚起付き） |
 | `launch_hoi4_steam` | 対話操作 | ユーザーの明示承認後に `steam://rungameid/394360` を起動（`confirm_user_authorized: true` 必須） |
 

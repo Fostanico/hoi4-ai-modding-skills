@@ -44,7 +44,7 @@
 | `scroll_hoi4_window` | 상호작용 | 지정 위치에서 세로·가로 휠 스크롤(`notches`, `horizontal_notches`, 또는 `direction`+`amount`) |
 | `send_hoi4_keys` | 상호작용 | DirectX 스캔코드·숫자패드·`key_chord` 시퀀스 전송(시스템 탈출 조합 차단, 후속 캡처 지원) |
 | `type_hoi4_text` | 상호작용 | IME 간섭 없는 Unicode 직접 주입으로 짧은 텍스트 입력(최대 500자, 후속 캡처 지원) |
-| `lookup_hoi4_console_commands` | 읽기 전용 | 콘솔 실행 전 HOI4 1.20.0 명령·변수 458종 실시간 검색(문법, 예시, AI 영향, 정식 빌드 지원 여부) |
+| `lookup_hoi4_console_commands` | 읽기 전용 | 콘솔 실행 전 HOI4 1.20.x 목록의 명령·변수 458종 실시간 검색(문법, 예시, AI 영향, 정식 빌드 지원 여부) |
 | `run_hoi4_console_command` | 상호작용 | **`hoi4.exe` 전용**: 콘솔(`` ` ``)을 열고 한 줄 명령 실행, 선택적으로 닫기 및 캡처(문법 오용 경고 포함) |
 | `launch_hoi4_steam` | 상호작용 | 사용자 명시 승인 후 `steam://rungameid/394360` 실행(`confirm_user_authorized: true` 필수) |
 

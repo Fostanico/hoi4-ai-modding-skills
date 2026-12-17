@@ -1,10 +1,13 @@
-# HOI4 console commands reference (1.20.0)
+# HOI4 console commands reference (1.20.x)
 
 Quick reference for mod development, diagnostics, and bounded runtime testing.
-Verified against installed `Operation Postern v1.20.0.0.8873`
-`documentation/console_commands_documentation.md` (458 entries: 334 available
-in retail release builds, 124 dev-only) plus binary verification of engine-layer
-commands.
+On 2026-12-17 the installed 1.20.2.1 (cd8b)
+`documentation/console_commands_documentation.md` supplied 457 distinct
+entries. Names, documented aliases and release availability match the
+catalog for those entries. The engine command `reload` retains its 1.20.0
+evidence, bringing the bundled total to 458 (334 retail, 124 dev-only).
+The [1.20.2 diagnostics](#air-regions-and-pause-dates) extend existing
+entries. This was a static comparison.
 
 When either `hoi4_local` or `hoi4_desktop` MCP is enabled, prefer calling
 `lookup_hoi4_console_commands` to search the full 458-entry catalog (by command,
@@ -168,7 +171,7 @@ so future patch additions appear automatically.
 | `provtooltipdebug` | `tdebug` | — | Show state IDs, province IDs, tags, and flags in tooltips. |
 | `guibounds` | `gui` | `[1\|0]` | Highlight GUI bounds and show hovered sprite/element names. |
 | `window` | `wnd` | `<open\|close> <gui_name>` | Open or close a named GUI window. |
-| `imgui` | — | `[show <panel>]` | Open built-in ImGui inspectors (e.g. `imgui show ai_navy`). |
+| `imgui` | — | `[show <panel>]` | Open a built-in inspector such as `imgui show ai_navy`. See [air regions](#air-regions-and-pause-dates) for 1.20.2+. |
 | `reloadinterface` | — | — | Reload `.gui` / `.gfx` definitions (not crash/lifecycle proof). |
 | `reload` | — | `<interface_filename>` | Reload one `interface/` file in `-debug` mode. |
 | `reload_textures` | `rt`, `reload_texture` | `[filter...]` | Reload textures matching an optional substring filter. |
@@ -179,8 +182,21 @@ so future patch additions appear automatically.
 | `debug_checkportraitssanity` | — | — | Audit all character portraits and write failures to `error.log`. |
 | `gamespeed` | — | `<0..5>` | Set speed (`0` pauses). |
 | `fast_forward` | — | `<days> [observer]` | Advance N days quickly to test countdowns and timed events. |
-| `pause_in_hours` / `pause_on_trigger` | — | `<hours>` / `<trigger>` | Auto-pause after N hours or when a trigger becomes true. |
+| `pause_in_hours` / `pause_on_trigger` | — | `<hours>` / `<trigger>` | Pause after N hours or on a trigger. From 1.20.2, the hours command also prints the scheduled date. |
 | `run` | — | `<file.txt>` | Execute a batch of console commands from a text file. |
 | `savegame` | `save` | `[name]` | Create a checkpoint save. |
 | `help` / `helplog` | — | `[command]` | Print command help in console or dump all commands to `game.log`. |
 | `trigger_docs` | `effect_docs`, `scripting_docs`, `docs` | — | Print/refresh generated scripting documentation. |
+
+### Air regions and pause dates
+
+- For air warfare or strategic-region radius, look for `air_regions` in
+  `imgui` on 1.20.2+. The usual panel command is `imgui show air_regions`.
+  Check availability on the target client. The installed console reference
+  documents `imgui`, and the 1.20.2.1 executable contains the panel name.
+  This command path has no new in-game confirmation.
+- `pause_in_hours 24` still takes one duration in game hours. The displayed
+  date lets you check the scheduled stop against a day or month boundary.
+  It does not demonstrate that the expected script ran.
+- Set the task system worker count at launch with [`-threads=8`](performance-debugging.md#task-system-threads).
+  The console has no corresponding entry in the 1.20.2.1 catalog.

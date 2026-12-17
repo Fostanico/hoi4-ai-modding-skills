@@ -29,7 +29,7 @@ Load only the references for the matching lane. Lead with concrete findings orde
 - **Localisation or dynamic text:** read [localisation-deep-dive.md](../hoi4-pdx-modding/references/localisation-deep-dive.md). Check for leaked dev/prompt text; remember country-leader traits do not render `<trait>_desc`.
 - **GUI, GFX, or artwork:** read [gui-localisation.md](../hoi4-pdx-modding/references/gui-localisation.md); add [icon-audit.md](references/icon-audit.md) only for missing/mismatched/DLC-bound icons.
 - **Shaders or map projection:** read [gui-shader-effects.md](../hoi4-pdx-modding/references/gui-shader-effects.md) or [shader-map-projection.md](../hoi4-pdx-modding/references/shader-map-projection.md). Missing mod-side inverse-picking code alone does not prove broken clicks.
-- **Map/history or version migration:** use `review-workflows.md` or [version-migration.md](workflows/version-migration.md).
+- For map or history work, use [review-workflows.md](references/review-workflows.md). For patch regressions, follow [version-migration.md](workflows/version-migration.md) and distinguish stable builds from the 1.20.3 rendering beta.
 - **Template verification:** follow [verify-template.md](../hoi4-content-builder/workflows/verify-template.md).
 - **Media size or format conversion:** follow [optimize-media.md](workflows/optimize-media.md).
 - **Native crash:** start with logs, source, and the pre-crash steps, then follow [native-crash-reverse-engineering.md](references/native-crash-reverse-engineering.md) for dump/code analysis. Ordinary logs and basic dump checks do not need a jurisdiction questionnaire—apply its operation-based legal check only when deeper native analysis triggers it, and reuse existing authorization.

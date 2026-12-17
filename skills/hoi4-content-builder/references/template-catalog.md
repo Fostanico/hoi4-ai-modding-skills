@@ -4,6 +4,19 @@ Verified against installed Hearts of Iron IV Operation Postern 1.19.3.0 (5632)
 on 2026-09-20. Paths below are relative to the installed
 game root.
 
+The 2026-12-17 review checked the [1.20.2 changes](../../hoi4-pdx-modding/references/recent-official-modding-changes.md#1202-modding-changes)
+against 1.20.2.1 (cd8b). Adapt the existing templates as follows.
+
+- For a building level at one location, reuse the plan wrapper in
+  `ai-strategy-plan.txt`. Replace its alliance payload with a
+  [construction target](../../hoi4-pdx-modding/references/ai-and-military-content.md#construction-targets-in-1202)
+  and set the plan's active dates and exit condition.
+- For a percentage HP reward in `subdoctrine.txt`, put
+  [`max_strength_factor`](../../hoi4-pdx-modding/references/ai-and-military-content.md#sub-unit-hp-in-1202)
+  inside the reward's sub-unit or category block.
+- `dynamic-modifier.txt` illustrates a country bonus. For a penalty in one
+  state use a state-compatible stat and the [country or attacker pattern](../../hoi4-pdx-modding/references/content-objects.md#dynamic-state-modifiers-in-1202).
+
 The 2026-11-21 refresh covered the 1.20.0 (0c4f) delta. For a country
 decision, event or focus that checks war contribution, use the
 [documented war-participation trigger](../../hoi4-pdx-modding/references/diplomacy-factions-assets.md#war-participation)

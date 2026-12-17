@@ -44,7 +44,7 @@ It is **physically separated** from the read-only evidence server `hoi4_local` (
 | `scroll_hoi4_window` | Interactive | Scrolls vertically or horizontally (`notches`, `horizontal_notches`, or `direction`+`amount`) at a target point |
 | `send_hoi4_keys` | Interactive | Sends DirectX hardware-scancode keys, numpad keys, or `key_chord` sequences (OS-escaping combos blocked), with optional post-capture |
 | `type_hoi4_text` | Interactive | Types short text (up to 500 chars) via IME-safe Unicode injection, with optional post-capture |
-| `lookup_hoi4_console_commands` | Read-only | Searches all 458 verified HOI4 1.20.0 console commands & tweakables before running console commands (syntax, examples, AI impact, release-build availability) |
+| `lookup_hoi4_console_commands` | Read-only | Searches 458 console commands and tweakables in the HOI4 1.20.x catalog before running console commands (syntax, examples, AI impact, release-build availability) |
 | `run_hoi4_console_command` | Interactive | **`hoi4.exe` only**: opens the console (`` ` ``), types one single-line command, presses Enter, and optionally closes the console and captures a screenshot (includes syntax-pitfall advisories) |
 | `launch_hoi4_steam` | Interactive | Opens `steam://rungameid/394360` after explicit user consent (`confirm_user_authorized: true` required) |
 

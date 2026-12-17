@@ -1,4 +1,4 @@
-# Installed vanilla documentation map (1.20.0)
+# Installed vanilla documentation map (1.20.2.1)
 
 ## Contents
 
@@ -11,9 +11,9 @@
 
 ## Authority and limitations
 
-This inventory was refreshed on 2026-11-21 against installed
-`Operation Postern v1.20.0.0.8873 (0c4f)`. It contains the same 50 Markdown
-paths as 1.19.4 (11 generated, 39 database-adjacent). Discover the user's game
+This inventory was refreshed on 2026-12-17 against installed
+`Operation Postern v1.20.2.1.0f3f (cd8b)`. It contains the same 50 Markdown
+paths as 1.20.0 (11 generated, 39 database-adjacent). Discover the user's game
 root and build before relying on the inventory.
 
 Use an installed Markdown document as the exact token, supported-scope, and
@@ -36,6 +36,15 @@ reliable:
   by the game but not necessarily consumed in every context. A listed modifier
   is not proof that a specific idea, trait, MIO, doctrine, or dynamic modifier
   accepts it.
+
+For [1.20.2 changes](recent-official-modding-changes.md#1202-modding-changes),
+search `common/ai_strategy/_documentation.md` for `building_level_target`
+and `common/doctrines/grand_doctrines/_documentation.md` for
+`max_strength_factor`. The latter lists invalid placements even for other
+databases. For state combat modifiers, pair the generated effect and trigger
+entries with the `attacker_modifier` definition in
+`common/dynamic_modifiers/0_dynamic_modifiers.txt`. Look up air AI constants
+under `NAI` in `common/defines/00_defines.lua`.
 
 The 1.20.0 generated files document the core-state collection operators, Army
 HQ deployment data, the combatant strategic-region trigger and the

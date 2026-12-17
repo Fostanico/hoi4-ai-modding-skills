@@ -44,7 +44,7 @@
 | `scroll_hoi4_window` | 交互 | 在指定坐标纵向或横向滚轮滚动（支持 `notches`、`horizontal_notches` 或 `direction`+`amount`） |
 | `send_hoi4_keys` | 交互 | 发送 DirectX 硬件扫描码按键、数字键盘或 `key_chord` 组合序列（屏蔽系统逃逸快捷键），可选操作后截屏 |
 | `type_hoi4_text` | 交互 | 以输入法免疫的 Unicode 直注方式向目标窗口输入短文本（上限 500 字符），可选操作后截屏 |
-| `lookup_hoi4_console_commands` | 只读 | 在执行控制台指令前按命令名、别名、分类或中英文意图实时查表（涵盖 1.20.0 全部 458 条指令/变量、参数示例与发行版可用性） |
+| `lookup_hoi4_console_commands` | 只读 | 在执行控制台指令前按命令名、别名、分类或中英文意图实时查表（涵盖 1.20.x 目录中的 458 条指令/变量、参数示例与发行版可用性） |
 | `run_hoi4_console_command` | 交互 | **仅限 `hoi4.exe`**：自动开启控制台、输入单行指令、回车，并可选关闭控制台与截屏；附带语法误用预警（如 `effect` vs `eval_effect`、开发版限定指令） |
 | `launch_hoi4_steam` | 交互 | 经用户明确授权后打开 `steam://rungameid/394360`（需传 `confirm_user_authorized: true`） |
 

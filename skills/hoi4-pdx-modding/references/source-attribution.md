@@ -50,16 +50,20 @@ Attribution records provenance, not proof of current engine behavior.
 ## Current official-source supplement
 
 The 2026-07-13 update added a separate, original summary of Paradox's official
-Steam news for Hearts of Iron IV. The current refresh covers the 1.20.0
-To the Bitter End update. See
-`recent-official-modding-changes.md` for the entry-by-entry links and the
-current-version verification status.
+Steam news for Hearts of Iron IV. The current refresh covers stable patches
+through 1.20.2.1. The [1.20.2 evidence table](recent-official-modding-changes.md#1202-modding-changes)
+links the implementation guidance. The [news audit](recent-official-modding-changes.md#official-news-audit)
+links each announcement, including the separate 1.20.3 beta notice.
 
 - Official feed: [Hearts of Iron IV Steam news](https://store.steampowered.com/news/app/394360)
-- Local vanilla text snapshot: Operation Postern v1.20.0.0.8873 (0c4f)
-- Local generated sources: installed `documentation/*.md` and
-  `common/**/_documentation.md`
-- Verification date: 2026-11-21 (installed-source review)
+- Installed public build `27391996` reported Operation Postern
+  v1.20.2.1.0f3f (cd8b).
+- The 2026-12-17 review used the installed Markdown inventory, vanilla
+  strategy, doctrine, technology, modifier and event files, enums and
+  defines. Executable strings corroborated the air region panel name.
+  The [thread-count guidance](performance-debugging.md#task-system-threads)
+  draws on static inspection of the Windows startup path and an existing
+  log. The review involved no new game session or beta installation.
 
 Steam news is used to discover additions, removals, deprecations, engine fixes,
 and changed semantics. The installed generated documentation and working

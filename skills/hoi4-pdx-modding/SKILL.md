@@ -43,7 +43,7 @@ When `hoi4_local` MCP tools are available, use `detect_hoi4_environment`, `trace
 - [project-structure-history.md](references/project-structure-history.md): descriptors, `replace_path`, tags, characters, states, and map/history risk.
 - [content-objects.md](references/content-objects.md): events, decisions, focuses, ideas, MIOs, on_actions, buildings, BOP, operations, and dynamic modifiers.
 - [leader-abilities.md](references/leader-abilities.md): ability parser cascades, safe appending, activation effects, and unlock checks.
-- [ai-and-military-content.md](references/ai-and-military-content.md): AI strategies, equipment designs, OOBs, modules, tactics, and names.
+- Use [ai-and-military-content.md](references/ai-and-military-content.md) for AI strategies, construction targets, air AI, sub-unit HP, equipment designs, OOBs, modules, tactics and names.
 - [aces-operatives.md](references/aces-operatives.md): named ace types, `add_ace`, operative traits, portraits, and icons.
 - [diplomacy-factions-assets.md](references/diplomacy-factions-assets.md): diplomacy, factions, peace conferences, entities, landmarks, music, and sound.
 - [gui-localisation.md](references/gui-localisation.md): GUI, GFX, scripted GUI/localisation, sprites, encodings, and tooltips.
@@ -53,13 +53,13 @@ When `hoi4_local` MCP tools are available, use `detect_hoi4_environment`, `trace
 - [performance-debugging.md](references/performance-debugging.md): hot paths, caching, log triage, and debug mode.
 - [algorithm-engineering.md](references/algorithm-engineering.md): state machines, bounded execution, and fault isolation for complex PDX systems.
 - [version-migration.md](references/version-migration.md): game updates and full-file vanilla overrides.
-- [recent-official-modding-changes.md](references/recent-official-modding-changes.md): dated engine changes and 1.20.0 schema notes.
+- Check [official modding changes](references/recent-official-modding-changes.md) for version-specific syntax through 1.20.2.1 and separate 1.20.3 beta notes.
 - [media-models-shaders.md](references/media-models-shaders.md): textures, entities, models, audio, and shaders.
 - [gui-shader-effects.md](references/gui-shader-effects.md): procedural GUI shaders, masks, clocks, and hit regions.
 - [shader-map-projection.md](references/shader-map-projection.md): GPU map deformation, globe views, and render layers.
 - [media-optimization.md](references/media-optimization.md): consumer-aware format conversion, deduplication, and size verification.
 - [vanilla-documentation-map.md](references/vanilla-documentation-map.md): installed schema docs and debug commands.
-- [console-commands.md](references/console-commands.md): verified HOI4 1.20.0 console commands, `eval_effect` vs `effect`, and tweakables.
+- See [console-commands.md](references/console-commands.md) for console commands, `eval_effect` vs `effect`, tweakables, air region diagnostics and scheduled pauses.
 - [review-checklist.md](references/review-checklist.md): refactor, wiring, rename, and edge-case checklist.
 - [development-documentation.md](references/development-documentation.md): proportional technical docs and contract comments.
 - [source-attribution.md](references/source-attribution.md): provenance and licensing when maintaining these skills.

@@ -133,6 +133,40 @@ country_event = {
   use project-defined localisation keys rather than assuming another mod's
   tooltip framework exists.
 
+### Dynamic state modifiers in 1.20.2
+
+Separate the **state holding the modifier** from the **country affected**.
+For a state effect restricted to one country, put `scope` in the application.
+Use the same state, modifier ID and target when checking or removing it.
+These are separate fragments for three different callers in state scope.
+
+```pdx
+# Apply in an effect
+add_dynamic_modifier = { modifier = MOD_state_penalty scope = ITA days = 14 }
+
+# Check in a trigger
+has_dynamic_modifier = { modifier = MOD_state_penalty scope = ITA }
+
+# Remove early in a cleanup effect
+remove_dynamic_modifier = { modifier = MOD_state_penalty scope = ITA }
+```
+
+Replace the sample ID with a definition in `common/dynamic_modifiers`. If
+the target can change, retain the original country for cleanup. See
+`ETH_state_local_retreat_modifier` in `common/dynamic_modifiers/bba_dynamic_modifiers.txt`
+and its caller in `common/national_focus/ethiopia.txt`. The installed
+`documentation/effects_documentation.md` and `documentation/triggers_documentation.md`
+show the three matching payloads.
+
+For a combat penalty intended for **all attackers**, vanilla sets
+`attacker_modifier = yes` on the definition of `unplanned_offensive` in
+`common/dynamic_modifiers/0_dynamic_modifiers.txt` and adds it without a
+country target in `events/LAR_Spain.txt`. The definition flag includes
+attackers fighting from outside the state. Do not infer that every untargeted
+modifier has this behavior or combine both patterns without evidence.
+When diagnosing a pre-1.20.2 workaround, compare the intended country's
+combat modifiers with those of a second participant in the same battle.
+
 ## Military industrial organizations
 
 - Verify the MIO schema against current vanilla files and the enabled DLC.
@@ -165,6 +199,8 @@ country_event = {
 
 ## Grand doctrines and subdoctrines
 
+- For flat or percentage HP changes, choose the [sub-unit stat and placement](ai-and-military-content.md#sub-unit-hp-in-1202)
+  before adding a reward. An equipment bonus uses a different schema.
 - A subdoctrine can list multiple `track` tokens. Set
   `allow_in_multiple_tracks = yes` only when simultaneous assignment is
   intended.

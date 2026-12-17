@@ -1,9 +1,10 @@
-# Recent official HOI4 modding changes (1.14.1-1.20.0)
+# Recent official HOI4 modding changes (1.14.1-1.20.2.1)
 
 ## Contents
 
 - Purpose and evidence policy
-- Current 1.20.0 source map
+- Current 1.20.2.1 source map
+- [1.20.2 modding changes](#1202-modding-changes)
 - 1.20.0 additions and documentation catch-up
 - 1.19.4 additions and evidence gaps
 - Verified 1.19.3 additions
@@ -15,9 +16,9 @@
 
 Use this reference when a task concerns a feature added, changed, deprecated, or
 fixed since 1.14, or when the Wiki may lag the installed game. The audit covers
-official Steam news from 2024-03-06 through the 2026-11-19 To the Bitter End
-release. The 1.20.0 findings were checked against installed text on 2026-11-21.
-Earlier sections retain their version-specific evidence.
+official Steam news from 2024-03-06 through the 2026-12-16 hotfix. The
+2026-12-17 review checked the 1.20.2 changes against installed public build
+`27391996`. Earlier sections retain their version-specific evidence.
 
 Official news is a change-discovery source, not a complete schema. Apply a
 reported token only after finding it in the installed version's generated
@@ -27,13 +28,13 @@ intent with a name that differs from the shipped documentation.
 For the current local installation, `launcher-settings.json` reports:
 
 ```text
-Operation Postern v1.20.0.0.8873 (0c4f)
+Operation Postern v1.20.2.1.0f3f (cd8b)
 ```
 
 Do not treat this snapshot as permanent. Re-read `launcher-settings.json` and
 the newest Steam patch notes after an update.
 
-## Current 1.20.0 source map
+## Current 1.20.2.1 source map
 
 Prefer the generated and database-adjacent documentation under the installed game:
 
@@ -42,6 +43,9 @@ documentation/script_concept_documentation.md
 documentation/script_math_functions.md
 documentation/effects_documentation.md
 documentation/triggers_documentation.md
+documentation/modifiers_documentation.md
+documentation/dynamic_variables_documentation.md
+documentation/console_commands_documentation.md
 documentation/loc_formatter_documentation.md
 documentation/loc_objects_documentation.md
 documentation/script_collection_input.md
@@ -64,14 +68,36 @@ Generated documents establish supported scopes and parameter shapes. Current
 vanilla definitions establish the exact nesting and caller context. Check both
 when either source is incomplete.
 
-The 1.20.0 Markdown inventory has the same 50 paths as 1.19.4 (11 under
-`documentation`, 39 under `common`). New entries in the existing generated
-files resolve several gaps from the 1.19.x audits. Read the installed entry for
-the user's build before carrying an earlier evidence gap forward.
+The 1.20.2.1 Markdown inventory has the same 50 paths as 1.20.0 (11 under
+`documentation`, 39 under `common`). The AI strategy and grand doctrine
+documents under `common` contain the new field contracts. A search limited
+to the generated files misses both.
 
 See `vanilla-documentation-map.md` for the complete 50-file inventory, source
 limitations, exact lookup workflow, and the current high-value findings that
 are broader than the Steam change log.
+
+## 1.20.2 modding changes
+
+The [10 December patch notes](https://store.steampowered.com/news/app/394360/view/719049969795859608)
+cover seven modding changes in the stable patch. The table distinguishes
+the installed schemas and consumers from announced runtime behavior.
+The review used installed files. Command output, combat and AI behavior
+remain untested in game.
+
+| Change | Evidence in 1.20.2.1 | How to use it |
+| --- | --- | --- |
+| `building_level_target` | `common/ai_strategy/_documentation.md` and ENG, GER and SOV plans | [Choose a location and minimum level](ai-and-military-content.md#construction-targets-in-1202). Check overlapping targets and construction priority. |
+| Dynamic state modifiers | `add_dynamic_modifier`, `has_dynamic_modifier`, `remove_dynamic_modifier` and the Ethiopian and Spanish callers | [Match the affected country](content-objects.md#dynamic-state-modifiers-in-1202) throughout the lifecycle. Use the separate attacker pattern for all attackers. |
+| `max_strength_factor` | `common/doctrines/grand_doctrines/_documentation.md`, `common/script_enums.txt`, land and naval doctrines and armor technology | [Scale total sub-unit HP](ai-and-military-content.md#sub-unit-hp-in-1202) and check the enclosing bonus type. |
+| `pause_in_hours` | Existing console entry and one-argument diagnostic | Pass hours as before. The announcement adds a [scheduled date in the output](console-commands.md#air-regions-and-pause-dates). |
+| `threads=` | Windows startup logic and a prior worker-count log | Pass [`-threads=N` at launch](performance-debugging.md#task-system-threads). Check automatic selection and bounds before comparing performance. |
+| `air_regions` | Panel name in the executable, `imgui` in console documentation | Use the [ImGui inspector](console-commands.md#air-regions-and-pause-dates) for air warfare and strategic-region radius. |
+| `MAX_AIR_WINGS_RELEASED_PER_UPDATE` | `NAI` in `common/defines/00_defines.lua` | Check the [per-mission release cap](ai-and-military-content.md#air-ai-redistribution-in-1202) when diagnosing air AI redistribution. |
+
+For Romanian overrides, fixed modifier behavior, special-project crashes
+and multiplayer symptoms, see the [1.20.1 through 1.20.2.1 migration notes](version-migration.md#operation-postern-1201-through-12021).
+The same announcement separately describes the [1.20.3 rendering beta](version-migration.md#1203-open-beta).
 
 ## 1.20.0 additions and documentation catch-up
 
@@ -365,3 +391,6 @@ they report the same change.
 | 2026-09-17 | [1.19.3](https://steamcommunity.com/games/394360/announcements/detail/712286322480383531) | Admiral combat on_actions; combatant strategic-region trigger; `set_autonomy.keep_subjects`; core-state collection operators; Army HQ deployment trigger and variables; safer modded text buffers. |
 | 2026-10-27 | [1.19.4 QoL](https://steamcommunity.com/ogg/394360/announcements/detail/684142629662760620) | Fuel-saving thresholds; equipment stat scaling; state-variable math and advisor tooltip fixes; border-war/major-list options with incomplete local schema; native GUI controls requiring override review. |
 | 2026-11-19 | [To the Bitter End](https://steamcommunity.com/games/394360/announcements/detail/684145170657051627) | Country war-participation trigger, division battalion-membership fix, Romanian focus-pack and base-game changes, AI and state-history migration points. |
+| 2026-11-26 | [1.20.1](https://store.steampowered.com/news/app/394360/view/684145170657053027) | Romanian focus, decision, advisor, spirit and unit HP corrections. |
+| 2026-12-10 | [1.20.2 and 1.20.3 Open Beta](https://store.steampowered.com/news/app/394360/view/719049969795859608) | Stable construction AI, state targeting, sub-unit HP, diagnostics and air AI. The rendering changes belong to the beta. |
+| 2026-12-16 | [1.20.2.1](https://steamcommunity.com/games/394360/announcements/detail/719049969795862564) | Multiplayer and research-facility crash fixes. No additional script syntax announced. |

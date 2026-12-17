@@ -1,7 +1,7 @@
 # Version migration
 
-The 1.20.0 migration gates use installed Operation Postern v1.20.0.0.8873
-(0c4f) and official patch notes, checked on 2026-11-21. Earlier sections
+The current migration notes use installed Operation Postern v1.20.2.1.0f3f
+(cd8b) and official patch notes, checked on 2026-12-17. Earlier sections
 retain their historical evidence. Verify exact syntax against the target
 build's documentation and vanilla consumers.
 
@@ -25,6 +25,30 @@ build's documentation and vanilla consumers.
    smallest affected path. A clean parser does not prove runtime behavior.
 
 ## Current high-risk gates
+
+### Operation Postern 1.20.1 through 1.20.2.1
+
+Read the [1.20.2 evidence table](recent-official-modding-changes.md#1202-modding-changes)
+for the new fields and diagnostics. For a mod built on 1.20.0, follow the
+rows that match the files it overrides or the symptoms it exhibits.
+
+| Affected feature | What to compare |
+| --- | --- |
+| Romanian focus pack | [1.20.1](https://store.steampowered.com/news/app/394360/view/684145170657053027) fixed focus and decision conditions, advisor changes and army HP. Trace `ROM_improve_army_medical_care` in `common/national_focus/romania_ttbe.txt` through `ROM_army_strength_factor` to `army_strength_factor` in `common/dynamic_modifiers/ttbe_dynamic_modifiers.txt`. Keep this country modifier distinct from the new sub-unit stat. For 1.20.2, merge `ROM_ai_behavior` options from `common/game_rules/00_game_rules.txt` with `common/ai_strategy_plans/ROM_TTBE_alternate_strategy_plans.txt`. |
+| AI construction or aircraft allocation | Compare ENG, GER and SOV plans under `common/ai_strategy`. Check location type, overlapping date windows and the [sum of active level targets](ai-and-military-content.md#construction-targets-in-1202). For an override of `00_defines.lua` preserve the [air AI release cap](ai-and-military-content.md#air-ai-redistribution-in-1202). |
+| Doctrine and tech HP | Review percentage rewards in `infantry_subdoctrines.txt`, sea subdoctrines and `NSB_armor.txt`. Check the [valid bonus block](ai-and-military-content.md#sub-unit-hp-in-1202) before changing `max_strength`. Leave intentional flat and equipment stats intact. |
+| Combat and ideas | Audit [state modifier targets and cleanup](content-objects.md#dynamic-state-modifiers-in-1202). The patch also fixes spirits containing only DLC-gated modifiers, country-targeted naval attack, defence and spotting, and ship recovery chance. Check for duplicate compensation before retuning values. |
+| Crashes and multiplayer | 1.20.2 addresses invalid war goals at peace conferences. [1.20.2.1](https://steamcommunity.com/games/394360/announcements/detail/719049969795862564) addresses facility destruction during active research, unintended multiplayer kicks and non-host problems lowering subject autonomy or reinstating an exiled government. Match build, action and host role to the report before attributing a failure to a mod. |
+
+### 1.20.3 Open Beta
+
+The [10 December announcement](https://store.steampowered.com/news/app/394360/view/719049969795859608)
+identifies `1.20.3.0.7728 (e297)` as an `open_beta` build. Its rendering,
+memory and font changes and removal of Windows DX9 support apply to that
+branch. For beta-specific GUI or shader reports, record the actual build,
+renderer, resolution, UI scale and language. Compare font wrapping, clipping
+or shader output in the affected window under matching conditions. Keep
+1.20.2.1 results separate. This audit did not install or test the beta.
 
 ### Operation Postern 1.20.0
 

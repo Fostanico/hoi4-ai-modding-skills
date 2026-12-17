@@ -3,6 +3,7 @@
 ## Contents
 
 - Hot-path rules
+- Task system threads
 - Log triage
 - Minimal runtime tests
 - Common silent failures
@@ -49,6 +50,35 @@
   generated trigger documentation; a performance rewrite that keeps the text
   `> N` can still be off by one if the old counter used strict arithmetic.
 
+## Task system threads
+
+The [1.20.2 announcement](recent-official-modding-changes.md#1202-modding-changes)
+introduces a task system launch argument. On Windows 1.20.2.1, pass
+`-threads=8` in Steam's game launch options or on the game command line.
+Keep the leading hyphen and use a decimal integer. Remove that option to
+restore automatic selection. Leave existing options alone for ordinary
+mod testing. PDX scripts cannot use this option to schedule parallel work.
+
+The following rules come from the Windows startup path in build `27391996`.
+Let `L` be the number of logical processors in the current processor group
+reported by [Windows SYSTEM_INFO](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-system_info).
+
+| Launch option | Task system value | Example with 16 logical processors |
+| --- | --- | --- |
+| Omitted or `-threads=0` | `max(L, 4) - 1` | 15 |
+| Positive integer `N` | `min(max(N, 4), max(L, 4))` | 1 becomes 4, 8 stays 8, 32 becomes 16 |
+
+When available, check the current run's `logs/system_debug.log` for
+`Spawning … worker threads`. Compare with the CPU line in `logs/system.log`.
+An existing 16-logical-processor run reported 15. Static inspection shows
+the same value passed to two worker groups with different priorities.
+The logged value cannot be used as a process-wide thread count or a CPU
+affinity mask. Manual overrides and performance gains were not tested.
+
+For a requested performance comparison, hold the build, save, playset,
+game speed and in-game interval constant. Compare elapsed time against the
+automatic setting. More workers do not guarantee faster simulation.
+
 ## Log triage
 
 Use the newest `Documents/Paradox Interactive/Hearts of Iron IV/logs/error.log`
@@ -78,6 +108,8 @@ Useful commands confirmed by the installed console documentation include
 `debug_show_event_ID`, `debug_events`, `debug_dumpevents`, the `loc_check*`
 family, `imgui`, and `aiview`. `ai_trace` and `ai_dump` are marked unavailable
 in release builds, so do not make them mandatory steps for retail testing.
+For air warfare and timed observations on 1.20.2+, see
+[air regions and pause dates](console-commands.md#air-regions-and-pause-dates).
 
 ## Minimal runtime tests
 

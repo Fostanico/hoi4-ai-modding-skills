@@ -29,6 +29,7 @@ Users do not need to know PDX syntax. Read [natural-language-intake.md](referenc
 
 - New mod from an idea: [build-complete-mod.md](workflows/build-complete-mod.md)
 - One feature in an existing mod: [build-feature.md](workflows/build-feature.md)
+- For AI construction targets, sub-unit HP or state combat modifiers, check the [1.20.2 template guidance](references/template-catalog.md) before copying a generic example.
 - Advanced or cross-system feature: [build-advanced-system.md](workflows/build-advanced-system.md)
 - Animated GUI images from video/GIF/frames: [animated-textures.md](../hoi4-pdx-modding/references/animated-textures.md)
 - Country/state/map history: [build-map-history.md](workflows/build-map-history.md)
